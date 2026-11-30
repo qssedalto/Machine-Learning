@@ -1,4 +1,3 @@
-# LaTeX / latexmk 中间文件
 *.aux
 *.bbl
 *.bcf
@@ -23,11 +22,6 @@
 *.gls
 *.ist
 *.ilg
-
-# 保留仓库根目录的 main.pdf，其他 PDF 按需手动管理
-# 不使用 *.pdf 忽略规则
-
-# Python 缓存与虚拟环境
 __pycache__/
 *.py[cod]
 .pytest_cache/
@@ -37,8 +31,6 @@ __pycache__/
 venv/
 .env
 .env.*
-
-# 编辑器与系统临时文件
 .vscode/
 .idea/
 .DS_Store
