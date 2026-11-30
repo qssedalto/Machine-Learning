@@ -100,6 +100,12 @@ L(y_i,\hat y_i)=(y_i-\hat y_i)^2.
 \end{equation}
 \textbf{辨别三个量：}$L$ 衡量一个样本；MSE 衡量这批样本的平均平方误差；$w$ 是使误差发生变化、等待求解的参数。
 
+图\ref{fig:chapter-01-loss}显示了平方损失的对称性，以及大误差受到更强惩罚的特点。
+\begin{figure}[!htbp]\centering
+\includegraphics[width=.83\linewidth,height=.32\textheight,keepaspectratio]{figures/chapters/01_loss.pdf}
+\caption{预测误差与平方损失的关系。}\label{fig:chapter-01-loss}
+\end{figure}
+
 \subsection{参数估计与优化目标}
 
 设训练目标为 $J(w)=\operatorname{MSE}(w)$，参数估计可表述为

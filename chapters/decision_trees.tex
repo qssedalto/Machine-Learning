@@ -60,6 +60,12 @@ H(D\mid A)=\sum_{v=1}^{V}\frac{|D_v|}{|D|}H(D_v).
 \end{equation}
 采用经验概率时，这个量也可理解为标签与候选划分特征的经验互信息。经典 ID3 算法在每个节点选择信息增益较大的特征；这属于\textbf{局部贪心选择}，不保证生成全局最优的树。
 
+图\ref{fig:chapter-07-split}依据表\ref{tab:tree-samples}比较两个候选特征。每根柱的总高度为划分前信息熵，深色部分为划分后加权熵，其余部分为信息增益。
+\begin{figure}[!htbp]\centering
+\includegraphics[width=.83\linewidth,height=.32\textheight,keepaspectratio]{figures/chapters/07_split.pdf}
+\caption{六条教学样本的候选特征信息增益。}\label{fig:chapter-07-split}
+\end{figure}
+
 \subsection{递归划分与决策规则}
 
 在当前节点，训练算法评估候选划分的信息增益，选择符合准则的划分，并递归处理子节点，直至达到停止条件。下图说明递归划分产生的树形决策规则。

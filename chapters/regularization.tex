@@ -103,6 +103,12 @@ Lasso 的最优性条件可用次梯度表示。令 $J_{\mathrm{fit}}$ 为数据
 \caption{二维参数空间中的 L1 与 L2 单位范数约束边界。}\label{fig:chapter-06-penalties}
 \end{figure}
 
+图\ref{fig:chapter-06-shrinkage}在中心化单特征且 $\sum_i x_i^2/n=1$、$\sum_i x_i y_i/n=2$ 的构造条件下，展示两种正则化系数的不同变化。
+\begin{figure}[!htbp]\centering
+\includegraphics[width=.83\linewidth,height=.32\textheight,keepaspectratio]{figures/chapters/06_shrinkage.pdf}
+\caption{单特征岭回归与 Lasso 的系数收缩示意。}\label{fig:chapter-06-shrinkage}
+\end{figure}
+
 \subsection{正则化强度的选择}
 
 并不是 $\lambda$ 越大越好。惩罚过弱时，模型可能仍然过拟合；惩罚过强时，参数可能被过度压缩，出现欠拟合。实际建模通常在训练集内部使用交叉验证选择 $\lambda$，并在最终独立测试集上评价模型\cite[第5章]{james2023}。如需标准化特征，必须仅用每个训练折估计均值和标准差，以免产生第\ref{ch:generalization}节讨论的数据泄漏。

@@ -65,6 +65,12 @@ b^{(t+1)}&=b^{(t)}-\eta\frac{\partial J}{\partial b}.
 \end{equation}
 \textbf{重要：两个偏导都在更新前的同一组旧参数上计算，然后一起更新。}不要先改 $w$ 再用新的 $w$ 去计算这一步的 $b$。
 
+图\ref{fig:chapter-03-contour}以 $J(w,b)=w^2+4b^2$ 为示意目标，展示同步更新如何逐渐接近极小点。
+\begin{figure}[!htbp]\centering
+\includegraphics[width=.83\linewidth,height=.32\textheight,keepaspectratio]{figures/chapters/03_contour.pdf}
+\caption{二元二次目标的负梯度迭代轨迹（构造示意）。}\label{fig:chapter-03-contour}
+\end{figure}
+
 \subsection{线性回归的偏导数}
 
 对含截距的线性回归，取目标函数

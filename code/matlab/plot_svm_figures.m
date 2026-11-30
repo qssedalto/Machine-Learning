@@ -10,6 +10,7 @@ rng(20261130,'twister');
 [Xte,Yte] = makeRings(100);
 order = [-1;1];
 names = ["Linear";"Gaussian (RBF)"];
+displayNames = ["线性核";"高斯核"];
 blue = [.298 .471 .659]; red = [.835 .385 .285];
 gridX = linspace(-2.7,2.7,181);
 [GX,GY] = meshgrid(gridX,gridX);
@@ -18,6 +19,7 @@ accuracy = zeros(2,1); balancedAccuracy = accuracy; nSV = accuracy;
 counts = zeros(2,4);
 fig = figure('Visible','off','Color','w','Units','centimeters', ...
     'Position',[1 1 18 15]);
+set(fig,'DefaultAxesFontName',ml_chinese_font(),'DefaultTextFontName',ml_chinese_font());
 cleanup = onCleanup(@() close(fig));
 tl = tiledlayout(fig,2,2,'TileSpacing','compact','Padding','compact');
 for k = 1:2
@@ -50,8 +52,8 @@ for k = 1:2
     h3 = scatter(ax,Xtr(sv,1),Xtr(sv,2),42,'k','Marker','o','LineWidth',.65);
     axis(ax,'equal'); xlim(ax,[-2.7 2.7]); ylim(ax,[-2.7 2.7]);
     xlabel(ax,'x_1'); ylabel(ax,'x_2');
-    title(ax,sprintf('(%c) %s: training','a'+k-1,char(names(k))));
-    legend(ax,[h1 h2 h3],{'Class -1','Class +1','Support vector'}, ...
+    title(ax,sprintf('(%c) %s：训练集','a'+k-1,char(displayNames(k))));
+    legend(ax,[h1 h2 h3],{'负类','正类','支持向量'}, ...
         'Location','southoutside','Orientation','horizontal','FontSize',6.5,'Box','off');
     styleAxis(ax);
     ax2 = nexttile(tl,k+2);
@@ -67,8 +69,8 @@ for k = 1:2
                 'FontWeight','bold','FontSize',11,'Color',tc);
         end
     end
-    xlabel(ax2,'Predicted class'); ylabel(ax2,'True class');
-    title(ax2,sprintf('(%c) Test accuracy = %.1f%%','c'+k-1,100*accuracy(k)));
+    xlabel(ax2,'预测类别'); ylabel(ax2,'真实类别');
+    title(ax2,sprintf('(%c) 测试准确率 = %.1f%%','c'+k-1,100*accuracy(k)));
     styleAxis(ax2);
 end
 T = table(names,nSV,accuracy,balancedAccuracy,counts(:,1),counts(:,2), ...
@@ -76,6 +78,7 @@ T = table(names,nSV,accuracy,balancedAccuracy,counts(:,1),counts(:,2), ...
     'Accuracy','BalancedAccuracy','TrueNeg','FalsePos','FalseNeg','TruePos'});
 disp(T);
 writetable(T,fullfile(out,'matlab_svm_metrics.csv'));
+set(findall(fig,'-property','FontName'),'FontName',ml_chinese_font());
 exportgraphics(fig,fullfile(out,'matlab_svm_diagnostics.pdf'),'ContentType','vector');
 savefig(fig,fullfile(out,'matlab_svm_diagnostics.fig'));
 fid=fopen(fullfile(out,'matlab_version.txt'),'w');
@@ -91,6 +94,6 @@ X=[r.*cos(theta),r.*sin(theta)]+.16*randn(2*n,2);
 end
 
 function styleAxis(ax)
-set(ax,'FontName','DejaVu Sans','FontSize',8,'LineWidth',.7, ...
+set(ax,'FontName',ml_chinese_font(),'FontSize',8,'LineWidth',.7, ...
     'TickDir','out','Box','on','Layer','top');
 end

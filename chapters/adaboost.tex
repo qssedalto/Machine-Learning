@@ -53,6 +53,12 @@ J(\alpha)=\sum_{i=1}^{n}w_{m,i}
 
 式\eqref{eq:adaboost-alpha}表明：当 $\varepsilon_m=0.5$ 时，$\alpha_m=0$，该学习器没有正向投票贡献；若 $\varepsilon_m>0.5$，权重为负。标准二分类 AdaBoost 通常要求本轮基学习器优于随机猜测，必要时翻转预测或停止本轮训练。当 $\varepsilon_m=0$ 时，公式趋于无穷大，实际训练通常单独处理完美分类器并终止。
 
+图\ref{fig:chapter-09-alpha}显示式\eqref{eq:adaboost-alpha}的函数关系，加权错误率为 $0.5$ 时对应零权重。
+\begin{figure}[!htbp]\centering
+\includegraphics[width=.83\linewidth,height=.32\textheight,keepaspectratio]{figures/chapters/09_alpha.pdf}
+\caption{AdaBoost 基分类器权重与加权错误率。}\label{fig:chapter-09-alpha}
+\end{figure}
+
 \subsection{样本权重的更新公式}
 
 分类器权重和样本权重作用在不同层次。前者在确定之后保留于最终预测函数中，表示某个学习器的投票贡献；后者是下一轮训练使用的临时分布，用来改变训练关注重点。归一化使各轮加权错误率处于统一尺度。理解这两种权重的分工比记住指数运算的每个中间步骤更重要。

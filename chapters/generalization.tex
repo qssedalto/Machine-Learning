@@ -25,6 +25,12 @@
 \end{table}
 模型更复杂并非一定过拟合，模型更简单也并非一定欠拟合。关键是看它是否适应真实数据规律，以及是否能推广到新数据。
 
+图\ref{fig:chapter-05-fit-shapes}对比同一组构造训练样本上的低次、中等次数及高次拟合形态；此图不用于报告独立测试性能。
+\begin{figure}[!htbp]\centering
+\includegraphics[width=.83\linewidth,height=.32\textheight,keepaspectratio]{figures/chapters/05_fit_shapes.pdf}
+\caption{不同多项式次数的拟合形态（独立构造示意）。}\label{fig:chapter-05-fit-shapes}
+\end{figure}
+
 \subsection{训练、测试与泛化误差}
 
 \textbf{训练误差}在用来训练模型的样本上计算。以平方损失为例：
@@ -105,6 +111,12 @@ z=\frac{x-\mu}{\sigma}.
 \end{equation}
 这里的期望要同时对重复抽取的训练数据与新的观测噪声考虑。
 
+图\ref{fig:chapter-05-bias-variance}以构造曲线说明式\eqref{eq:bias-var-decomp}的各项关系。总期望预测误差是偏差平方、方差及不可约误差之和；曲线仅为示意，并不表示任意数据上的必然趋势。
+\begin{figure}[!htbp]\centering
+\includegraphics[width=.83\linewidth,height=.32\textheight,keepaspectratio]{figures/chapters/05_bias_variance.pdf}
+\caption{偏差平方、方差及不可约误差的示意性分解。}\label{fig:chapter-05-bias-variance}
+\end{figure}
+
 \subsection{回归模型评价指标}
 
 回归任务常用的评价指标是均方误差（MSE）：
@@ -173,14 +185,7 @@ Y=\sin(2\pi X)+\varepsilon,\qquad \varepsilon\sim N(0,0.18^2).
 \end{tabular}
 \end{table}
 \begin{figure}[htbp]\centering
-\begin{tikzpicture}
-\begin{semilogyaxis}[width=.78\textwidth,height=6cm,xlabel={多项式次数},ylabel={MSE（对数尺度）},xtick={1,3,5,8,10},grid=major,grid style={draw=gray!15},legend pos=north west]
-\addplot[accent,thick,mark=*] coordinates {(1,.199887)(3,.038191)(5,.037800)(8,.035075)(10,.030015)};
-\addlegendentry{训练集}
-\addplot[red!65!black,thick,mark=square*,dashed] coordinates {(1,.253292)(3,.038137)(5,.039422)(8,.137640)(10,4.095677)};
-\addlegendentry{测试集}
-\end{semilogyaxis}
-\end{tikzpicture}
+\includegraphics[width=.83\linewidth,height=.32\textheight,keepaspectratio]{figures/chapters/05_polynomial_errors.pdf}
 \caption{多项式复杂度与训练、测试误差的关系}\label{fig:poly-comparison}
 \end{figure}
 图\ref{fig:poly-comparison}显示，训练误差随次数增加而下降，但测试误差在高次数时显著上升。三次模型在本次预设候选集合中的测试误差最低；这一观察仅描述固定构造实验，不能作为在测试集上选择超参数的依据，也不意味着三次模型普遍最优。正式建模应通过验证集或交叉验证选阶，并使用独立测试集报告最终性能。

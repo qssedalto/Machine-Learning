@@ -54,6 +54,12 @@ J(w,b)=\frac1{2n}\sum_{i=1}^{n}(wx_i+b-y_i)^2.
 \]
 这就是一个二元函数的极小化问题。
 
+图\ref{fig:chapter-02-objective}沿用前面的拟合示意样本，等高线中心标示最小二乘解。
+\begin{figure}[!htbp]\centering
+\includegraphics[width=.83\linewidth,height=.32\textheight,keepaspectratio]{figures/chapters/02_objective.pdf}
+\caption{构造样本的最小二乘目标函数等高线。}\label{fig:chapter-02-objective}
+\end{figure}
+
 \subsection{截距参数的最小二乘估计}
 
 截距控制直线整体的纵向位置。当斜率固定时，如果模型普遍高估真实结果，就可以降低截距；如果普遍低估，则应提高截距。最优截距条件的意义正是消除训练样本的整体预测偏移。含截距的普通最小二乘残差之和为零，并不意味着每个残差都为零。

@@ -43,6 +43,12 @@ P(x_i\text{ 至少出现一次})
 \end{equation}
 所以，当 $n$ 较大时，一组进行了 $n$ 次抽样的 Bootstrap 样本，平均只包含约 $63.2\%$ 的\emph{不同原始样本}。未被该组抽到的原始样本称为\textbf{包外样本}（Out-of-Bag，OOB）。它们可以用于评估某棵树对未参与其训练样本的预测，并进一步构造 OOB 误差估计。$63.2\%$ 是大样本近似，有限样本应使用式\eqref{eq:bootstrap-coverage}中的精确表达式。
 
+图\ref{fig:chapter-08-bootstrap}展示两种概率随样本数量变化的精确关系，虚线为相应的大样本极限。
+\begin{figure}[!htbp]\centering
+\includegraphics[width=.83\linewidth,height=.32\textheight,keepaspectratio]{figures/chapters/08_bootstrap.pdf}
+\caption{有限样本的 Bootstrap 覆盖率与包外概率。}\label{fig:chapter-08-bootstrap}
+\end{figure}
+
 \subsection{集成预测的方差分解}
 
 这里的方差公式解释的是多个模型预测的稳定性，而不是直接把原始样本方差除以树的数量。不同树基于同一批原始数据，并可能反复选择同一个强特征，预测之间往往存在相关性。相关性越强，平均所能消除的随机波动就越有限。因此集成学习既需要基学习器具有一定预测能力，也需要它们保留适当的差异。

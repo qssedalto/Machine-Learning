@@ -62,6 +62,12 @@ $z$ 越大，输出越接近 $1$；$z$ 越小，越接近 $0$；任何有限 $z$
 \end{equation}
 因此逻辑回归对\textbf{概率的对数几率}做线性建模，而不是要求概率本身随 $x$ 线性变化\cite[第3章]{zhou2016}。
 
+图\ref{fig:chapter-04-logodds}显示概率为 $0.5$ 时对数几率为零，并随概率单调增加。
+\begin{figure}[!htbp]\centering
+\includegraphics[width=.83\linewidth,height=.32\textheight,keepaspectratio]{figures/chapters/04_logodds.pdf}
+\caption{正类概率与对数几率的函数关系。}\label{fig:chapter-04-logodds}
+\end{figure}
+
 \subsection{伯努利模型与参数估计}
 
 逻辑回归为什么不直接使用平方误差？因为模型已经给出了标签的条件概率，可以利用观测标签的条件似然评价参数。似然函数把数据视为固定，把参数视为待选择的变量；最大似然不是寻找参数自身的概率，而是寻找使观测结果具有较大条件似然的参数。取负对数将连乘化成求和，也将似然最大化转换为便于数值计算的损失最小化问题。
