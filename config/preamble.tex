@@ -13,6 +13,7 @@
 \usepackage{caption}
 \usepackage{float}
 \usepackage{fancyhdr}
+\usepackage{lastpage}
 \usepackage{microtype}
 \usepackage{xcolor}
 \usepackage{listings}
@@ -77,11 +78,12 @@
 
 \pagestyle{fancy}
 \fancyhf{}
-\fancyhead[L]{\small\sffamily 机器学习}
-\fancyhead[R]{\small\sffamily 第 \thepage\ 页}
+\newcommand{\MLPageHeader}{Page \thepage}
+\fancyhead[L]{\small\normalfont Machine Learning}
+\fancyhead[R]{\small\normalfont\MLPageHeader}
 
 \renewcommand{\headrulewidth}{0.35pt}
-\fancypagestyle{plain}{\fancyhf{}\fancyfoot[C]{\small\thepage}\renewcommand{\headrulewidth}{0pt}}
+\fancypagestyle{plain}{\fancyhf{}\fancyhead[L]{\small\normalfont Machine Learning}\fancyhead[R]{\small\normalfont\MLPageHeader}\renewcommand{\headrulewidth}{0.35pt}}
 
 \lstdefinestyle{research}{
  language=Python,basicstyle=\ttfamily\footnotesize,backgroundcolor=\color{codebg},

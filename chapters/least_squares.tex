@@ -52,18 +52,12 @@ J(w,b)=\frac1{2n}\sum_{i=1}^{n}(wx_i+b-y_i)^2.
 
 截距控制直线整体的纵向位置。当斜率固定时，如果模型普遍高估真实结果，就可以降低截距；如果普遍低估，则应提高截距。最优截距条件的意义正是消除训练样本的整体预测偏移。含截距的普通最小二乘残差之和为零，并不意味着每个残差都为零。
 
-符号 $\partial J/\partial b$ 表示在其他变量保持不变时，目标函数 $J$ 对参数 $b$ 的偏导数。求导时，将 $w$、$x_i$ 和 $y_i$ 视为常数。对每个平方项使用链式法则，其内部函数关于截距的导数为 $1$。对各项求导相加并合并缩放系数，得到
+最优截距使残差的平均值为零。固定斜率时，目标函数关于截距的一阶导数为
 \begin{equation}\label{eq:partial-b}
 \frac{\partial J}{\partial b}
 =\frac1n\sum_{i=1}^{n}(wx_i+b-y_i).
 \end{equation}
-令偏导等于零，将求和式按样本数归一化，便得到 $w\bar x+b-\bar y=0$。
-这里
-\[
-\bar x=\frac1n\sum_{i=1}^{n}x_i,\qquad
-\bar y=\frac1n\sum_{i=1}^{n}y_i
-\]
-分别是输入、输出的样本均值。所以
+令偏导数为零，得到 $w\bar x+b-\bar y=0$，其中 $\bar x$ 和 $\bar y$ 分别为输入与响应的样本均值。因此
 \begin{equation}\label{eq:intercept-ls}
 b=\bar y-w\bar x.
 \end{equation}
@@ -78,16 +72,7 @@ b=\bar y-w\bar x.
 \frac{\partial J}{\partial w}
 =\frac1n\sum_{i=1}^{n}x_i(wx_i+b-y_i).
 \end{equation}
-令偏导为零，并代入刚求得的 $b=\bar y-w\bar x$：
-\[
-\sum_{i=1}^{n}x_i\bigl[w(x_i-\bar x)-(y_i-\bar y)\bigr]=0.
-\]
-因为 $\sum_i(x_i-\bar x)=0$、$\sum_i(y_i-\bar y)=0$，整理得
-\begin{align*}
-w\sum_{i=1}^{n}(x_i-\bar x)^2
-&=\sum_{i=1}^{n}(x_i-\bar x)(y_i-\bar y).
-\end{align*}
-只要 $x_i$ 不全部相同，分母就大于零，于是得到熟悉的最小二乘公式：
+联立两个偏导数为零的条件，并利用截距关系对数据进行中心化，即可把斜率估计写成样本共同变动量与特征自身变动量之比。只要特征取值不完全相同，分母为正，便有
 \begin{equation}\label{eq:slope-ls}
 \boxed{
 \hat w=\frac{\sum_{i=1}^{n}(x_i-\bar x)(y_i-\bar y)}

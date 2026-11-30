@@ -47,36 +47,16 @@ P(x_i\text{ 至少出现一次})
 
 这里的方差公式解释的是多个模型预测的稳定性，而不是直接把原始样本方差除以树的数量。不同树基于同一批原始数据，并可能反复选择同一个强特征，预测之间往往存在相关性。相关性越强，平均所能消除的随机波动就越有限。因此集成学习既需要基学习器具有一定预测能力，也需要它们保留适当的差异。
 
-从简单的概率模型入手。令 $Z_1,\ldots,Z_B$ 表示 $B$ 个预测随机变量，假设它们具有相同方差
-\[
-\operatorname{Var}(Z_b)=\sigma^2.
-\]
-对这些变量取平均 $\bar Z=B^{-1}\sum_{b=1}^{B}Z_b$，利用方差和协方差公式：
-\begin{align}
-\operatorname{Var}(\bar Z)
-&=\frac1{B^2}\operatorname{Var}\left(\sum_{b=1}^{B}Z_b\right)\notag\\
-&=\frac1{B^2}\left[
-\sum_{b=1}^{B}\operatorname{Var}(Z_b)
-+2\sum_{i<j}\operatorname{Cov}(Z_i,Z_j)\right].
-\label{eq:ensemble-variance-general}
-\end{align}
-若各变量彼此不相关，则协方差均为零，于是
-\[
-\operatorname{Var}(\bar Z)=\frac{\sigma^2}{B}.
-\]
-可见，平均会让随机波动得到一定抵消。但真实树模型通常共享同一原始数据，预测不会完全不相关。
+令 $Z_1,\ldots,Z_B$ 为各基学习器在固定输入处的预测随机变量，设其方差均为 $\sigma^2$。由平均预测 $\bar Z=B^{-1}\sum_bZ_b$ 的方差关系，
+\begin{equation}\label{eq:ensemble-variance-general}
+\operatorname{Var}(\bar Z)=\frac1{B^2}\left[\sum_b\operatorname{Var}(Z_b)+2\sum_{i<j}\operatorname{Cov}(Z_i,Z_j)\right].
+\end{equation}
+如果这些预测不相关，方差便降为 $\sigma^2/B$。然而同一训练数据上的树通常存在相关性，因此不能简单地认为集成方差总是与树数成反比。
 
-进一步假设任意两棵树的预测都具有相同相关系数 $\rho$，即对 $i\ne j$，
-\[
-\operatorname{Cov}(Z_i,Z_j)=\rho\sigma^2.
-\]
-式\eqref{eq:ensemble-variance-general}变为
-\begin{align}
-\operatorname{Var}(\bar Z)
-&=\frac1{B^2}\big[B\sigma^2+B(B-1)\rho\sigma^2\big]\notag\\
-&=\sigma^2\left(\rho+\frac{1-\rho}{B}\right).
-\label{eq:ensemble-correlation}
-\end{align}
+若任意两棵树的预测具有共同相关系数 $\rho$，即 $\operatorname{Cov}(Z_i,Z_j)=\rho\sigma^2$（$i\ne j$），则上述方差关系可以直接写为
+\begin{equation}\label{eq:ensemble-correlation}
+\operatorname{Var}(\bar Z)=\sigma^2\left(\rho+\frac{1-\rho}{B}\right).
+\end{equation}
 这条式子建立在\emph{等方差、等两两相关}的假设之上，适合说明集成的统计原理，不能直接理解为任意随机森林的分类测试误差公式。
 
 相关内容汇总于表\ref{tab:ensemble-variance}。

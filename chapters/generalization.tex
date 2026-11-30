@@ -154,13 +154,13 @@ F_1=\frac{2PR}{P+R}.
 
 分类阈值变化时，查准率与查全率可能随之改变。ROC 曲线以假正例率 $\mathrm{FPR}=FP/(FP+TN)$ 为横轴、真正例率 $\mathrm{TPR}=TP/(TP+FN)$ 为纵轴，展示不同分类阈值下的表现。ROC 曲线下面积称为 AUC，反映模型区分正负样本的排序能力；它与固定阈值下的准确率评价角度不同。
 
-\subsection{多项式回归的数值验证}
+\subsection{模型复杂度与多项式回归}
 
-为验证模型复杂度对预测误差的影响，采用固定随机种子 $20261109$ 生成构造数据。响应变量满足
+多项式回归可以直观展示模型复杂度与泛化误差之间的关系。考虑如下具有随机噪声的构造数据：
 \begin{equation}\label{eq:poly-data}
 Y=\sin(2\pi X)+\varepsilon,\qquad \varepsilon\sim N(0,0.18^2).
 \end{equation}
-训练输入为从 $[0,1]$ 均匀分布独立抽取的 28 个观测，测试输入为同区间的 400 个等距网格点；训练与测试噪声分别生成。使用 NumPy 的 \texttt{Polynomial.fit} 进行不同次数的最小二乘拟合。表\ref{tab:polynomial-compare}记录同一次运行的结果（NumPy 2.3.5，误差保留六位小数）。
+在同一构造实例中，28 个训练观测与 400 个等距测试点使用独立生成的噪声。表\ref{tab:polynomial-compare}比较不同多项式次数的最小二乘拟合结果，用于说明增加模型表达能力并不必然改善独立预测表现。
 \begin{table}[htbp]\centering
 \caption{不同多项式次数的训练与测试均方误差}\label{tab:polynomial-compare}
 \begin{tabular}{rrr}\toprule
@@ -183,4 +183,4 @@ Y=\sin(2\pi X)+\varepsilon,\qquad \varepsilon\sim N(0,0.18^2).
 \end{tikzpicture}
 \caption{多项式复杂度与训练、测试误差的关系}\label{fig:poly-comparison}
 \end{figure}
-图\ref{fig:poly-comparison}显示，训练误差随次数增加而下降，但测试误差在高次数时显著上升。三次模型在本次预设候选集合中的测试误差最低；这一观察仅描述固定构造实验，不能作为在测试集上选择超参数的依据，也不意味着三次模型普遍最优。正式建模应通过验证集或交叉验证选阶，并使用独立测试集报告最终性能。复现实验见第\ref{ch:experiments}节。
+图\ref{fig:poly-comparison}显示，训练误差随次数增加而下降，但测试误差在高次数时显著上升。三次模型在本次预设候选集合中的测试误差最低；这一观察仅描述固定构造实验，不能作为在测试集上选择超参数的依据，也不意味着三次模型普遍最优。正式建模应通过验证集或交叉验证选阶，并使用独立测试集报告最终性能。

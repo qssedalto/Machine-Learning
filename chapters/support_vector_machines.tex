@@ -6,7 +6,7 @@
 
 第\ref{ch:logistic}节的逻辑回归通过概率与对数损失建立线性分类器；第\ref{ch:decision-tree}节用递归划分建立规则。现在研究另一种经典思路：如果许多直线都能把两类训练样本完全分开，应该选哪一条？
 
-\textbf{支持向量机}（Support Vector Machine，SVM）的最大间隔思想是：在所有能正确分开训练样本的超平面中，优先选择\emph{距最近训练样本最远}的那个超平面\cite[第6章]{zhou2016}\cite[第7章]{lihang2019}。本章先讨论训练数据\textbf{线性可分}的硬间隔情形，再在扩展部分推导对偶问题、软间隔、SMO 求解算法与核函数。
+\textbf{支持向量机}（Support Vector Machine，SVM）的最大间隔思想是：在所有能正确分开训练样本的超平面中，优先选择\emph{距最近训练样本最远}的那个超平面\cite[第6章]{zhou2016}\cite[第7章]{lihang2019}。硬间隔模型、软间隔模型与核方法分别刻画线性可分、允许间隔违反及非线性分类的不同情形。
 
 \subsection{分类超平面与符号约定}
 
@@ -29,28 +29,13 @@ y_i(\boldsymbol w^{\mathsf T}\boldsymbol x_i+b)>0.
 \end{equation}
 但式\eqref{eq:svm-correct}只保证分类方向正确，没有量化样本到边界有多远。
 
-\subsection{点到超平面距离的推导}
+\subsection{点到超平面的距离}
 
-设样本 $\boldsymbol x_i$ 到超平面的正交投影为 $\boldsymbol p_i$。因为 $\boldsymbol w$ 是法向量，投影点可以写成
-\[
-\boldsymbol p_i=\boldsymbol x_i-t\boldsymbol w.
-\]
-由于 $\boldsymbol p_i$ 位于式\eqref{eq:svm-hyperplane}的超平面上，
-\begin{align*}
-\boldsymbol w^{\mathsf T}(\boldsymbol x_i-t\boldsymbol w)+b&=0,\\
-\boldsymbol w^{\mathsf T}\boldsymbol x_i-t\|\boldsymbol w\|_2^2+b&=0,\\
-t&=\frac{\boldsymbol w^{\mathsf T}\boldsymbol x_i+b}
-{\|\boldsymbol w\|_2^2}.
-\end{align*}
-点到投影点的距离为
-\begin{align}
-d_i
-&=\|\boldsymbol x_i-\boldsymbol p_i\|_2\notag\\
-&=|t|\|\boldsymbol w\|_2\notag\\
-&=\boxed{\frac{|\boldsymbol w^{\mathsf T}\boldsymbol x_i+b|}
-{\|\boldsymbol w\|_2}.}\label{eq:svm-point-distance}
-\end{align}
-这样就把直观的“离直线多远”转换成了可计算的向量公式。
+点到超平面的距离由样本在法向量方向上的正交投影确定。由于超平面的位置与参数的正比例缩放无关，距离必须对法向量长度进行归一化。设超平面由式\eqref{eq:svm-hyperplane}给出，则样本 $\boldsymbol x_i$ 到该超平面的欧氏距离为
+\begin{equation}\label{eq:svm-point-distance}
+d_i=\frac{|\boldsymbol w^{\mathsf T}\boldsymbol x_i+b|}{\|\boldsymbol w\|_2}.
+\end{equation}
+该距离不包含分类方向，若结合样本标签便可得到带符号的几何间隔。
 
 \subsection{函数间隔与几何间隔}
 
@@ -113,7 +98,7 @@ y_i(\boldsymbol w^{\mathsf T}\boldsymbol x_i+b)\geq1,
 
 \subsection{支持向量与两侧间隔宽度}
 
-支持向量在几何上限制间隔带继续扩张。分类面可以尝试平移或旋转，直到某些训练样本限制其进一步改善。间隔之外的样本不直接限制当前最优位置，但仍属于训练数据。后续扩展讲义将说明这一几何现象怎样表现为约束乘子以及决策函数的稀疏展开。
+支持向量在几何上限制间隔带继续扩张。分类面可以尝试平移或旋转，直到某些训练样本限制其进一步改善。间隔之外的样本不直接限制当前最优位置，但仍属于训练数据；对偶模型中的互补松弛条件进一步说明了这种几何结构与支持向量稀疏表示之间的关系。
 
 对于规范化的最优解，恰好满足
 \begin{equation}\label{eq:svm-support}
@@ -148,7 +133,7 @@ y_i(\boldsymbol w^{\mathsf T}\boldsymbol x_i+b)=1
 \addplot[dashed,color=black!55] coordinates {(2,-3) (2,3)};
 \end{axis}
 \end{tikzpicture}
-\caption{教学样本的最大间隔分类边界 $x_1=0$ 与两侧间隔边界 $x_1=\pm2$。}
+\caption{构造样本的最大间隔分类边界 $x_1=0$ 与两侧间隔边界 $x_1=\pm2$。}
 \label{fig:svm-max-margin}
 \end{figure}
 
@@ -164,7 +149,7 @@ y_i(\boldsymbol w^{\mathsf T}\boldsymbol x_i+b)=1
 
 \subsection{凸二次规划的标准形式与数值求解}
 
-前面已经从最大间隔原则得到了式\eqref{eq:svm-primal}。下面进一步回答三个问题：计算机怎样求出最优参数？为什么只有少量训练样本出现在最终决策函数中？当数据不能线性分开时，应当怎样修改模型？这一部分以二分类为主，沿用前文的符号，结合凸优化理论进行推导\cite{liu2020,lihang2019,zhou2016}。
+式\eqref{eq:svm-primal}可以写成标准凸二次规划。其可行域与目标函数的几何结构揭示了最大间隔解的性质，并为后续的对偶表示、软间隔模型与核方法提供统一的优化框架\cite{liu2020,lihang2019,zhou2016}。
 
 \subsubsection{可行分类边界与间隔比较}
 
@@ -225,7 +210,7 @@ xlabel={$w_1$},ylabel={$w_2$},axis lines=middle,grid=major,grid style={draw=gray
 \label{fig:svm-parameter-space}
 \end{figure}
 
-\subsubsection{标准二次规划与 COPT 求解器}
+\subsubsection{标准二次规划形式}
 
 令 $\boldsymbol z=(\boldsymbol w^{\mathsf T},b)^{\mathsf T}\in\mathbb R^{d+1}$，样本矩阵 $X\in\mathbb R^{n\times d}$ 的第 $i$ 行为 $\boldsymbol x_i^{\mathsf T}$，记 $Y=\operatorname{diag}(y_1,\ldots,y_n)$、$\boldsymbol 1=(1,\ldots,1)^{\mathsf T}$。则
 \[
@@ -238,7 +223,7 @@ A=\begin{pmatrix}YX&\boldsymbol y\end{pmatrix},
 \min_{\boldsymbol z}\ \frac12\boldsymbol z^{\mathsf T}P\boldsymbol z
 \quad\text{s.t.}\quad A\boldsymbol z\geq\boldsymbol1.
 \]
-使用 COPT、Gurobi 等通用凸二次规划求解器时，应将权重与偏置设为自由连续变量；目标函数的二次项仅包含权重，不包含偏置。求解后应检查优化状态、约束可行性、目标值和间隔。此处给出通用数学模型，不依赖具体版本的 Python API。
+
 
 \subsection{拉格朗日对偶与支持向量表示}
 
@@ -255,28 +240,15 @@ $q(\boldsymbol\alpha)=\inf_{\boldsymbol w,b}L(\boldsymbol w,b,\boldsymbol\alpha)
 给出原始最优值的下界。对偶优化的任务是寻找最好的下界：
 $\max_{\boldsymbol\alpha\geq0}q(\boldsymbol\alpha)$。
 
-分别对 $\boldsymbol w$ 与 $b$ 求导：
-\begin{align*}
-\nabla_{\boldsymbol w}L
-&=\boldsymbol w-\sum_i\alpha_i y_i\boldsymbol x_i,\\
-\frac{\partial L}{\partial b}&=-\sum_i\alpha_i y_i.
-\end{align*}
-令第一式为零，得到
+对拉格朗日函数关于权重和偏置应用驻点条件，可得
 \begin{equation}\label{eq:svm-weight-expansion}
-\boldsymbol w=\sum_i\alpha_i y_i\boldsymbol x_i.
+\boldsymbol w=\sum_i\alpha_i y_i\boldsymbol x_i,
 \end{equation}
-若 $\sum_i\alpha_i y_i\ne0$，由于 $b$ 是自由变量，对 $b$ 取下确界为 $-\infty$；因此有限对偶值必须满足
+以及对偶平衡约束
 \begin{equation}\label{eq:svm-dual-balance}
 \sum_i\alpha_i y_i=0.
 \end{equation}
-将这两个关系代入拉格朗日函数：
-\begin{align*}
-q(\boldsymbol\alpha)
-&=\sum_i\alpha_i-\frac12\left\|\sum_i\alpha_i y_i\boldsymbol x_i\right\|^2\\
-&=\sum_i\alpha_i-\frac12\sum_i\sum_j
-\alpha_i\alpha_j y_i y_j\boldsymbol x_i^{\mathsf T}\boldsymbol x_j.
-\end{align*}
-定义 $Q_{ij}=y_i y_j\boldsymbol x_i^{\mathsf T}\boldsymbol x_j$，最终得到硬间隔对偶问题：
+这意味着权重向量可以由训练样本的线性组合表示。令 $Q_{ij}=y_i y_j\boldsymbol x_i^{\mathsf T}\boldsymbol x_j$，消去原始变量后得到硬间隔对偶问题：
 \begin{equation}\label{eq:svm-hard-dual}
 \begin{aligned}
 \max_{\boldsymbol\alpha}\quad&
@@ -284,11 +256,7 @@ q(\boldsymbol\alpha)
 \text{s.t.}\quad&\boldsymbol y^{\mathsf T}\boldsymbol\alpha=0,\qquad \boldsymbol\alpha\geq0.
 \end{aligned}
 \end{equation}
-注意 $Q=YXX^{\mathsf T}Y$，对任意 $\boldsymbol u\in\mathbb R^n$，
-\[
-\boldsymbol u^{\mathsf T}Q\boldsymbol u=\|X^{\mathsf T}Y\boldsymbol u\|^2\geq0.
-\]
-故 $Q$ 半正定；最大化凹二次函数等价于最小化其负函数，仍为凸二次规划。线性可分时可以将一个严格分离超平面的参数乘以充分大的正数，使每个约束严格成立，因此满足 Slater 条件，强对偶成立，原始最优值等于对偶最大值。
+矩阵 $Q=YXX^{\mathsf T}Y$ 半正定，因此对偶问题仍是凸优化问题（最大化凹目标）。当训练数据线性可分时，原始问题存在严格可行点，满足 Slater 条件，强对偶成立。对偶表示的重要意义在于数据只通过样本之间的内积出现，这为支持向量的稀疏表示与核方法奠定基础。
 
 \subsubsection{KKT 条件及支持向量的稀疏性}
 
@@ -415,14 +383,7 @@ xlabel={$t=yf(\boldsymbol x)$},ylabel={损失},grid=major,grid style={draw=gray!
 
 \subsubsection{软间隔对偶与三种乘子状态}
 
-对约束 $1-\xi_i-y_if(\boldsymbol x_i)\leq0$ 与 $-\xi_i\leq0$ 分别引入乘子 $\alpha_i,\mu_i\geq0$：
-\[
-L=\frac12\|\boldsymbol w\|^2+C\sum_i\xi_i
-+\sum_i\alpha_i(1-\xi_i-y_if(\boldsymbol x_i))
--\sum_i\mu_i\xi_i.
-\]
-关于 $\boldsymbol w,b$ 的驻点条件与硬间隔相同；关于 $\xi_i$ 的驻点条件为
-$C-\alpha_i-\mu_i=0$，因此 $0\leq\alpha_i\leq C$。消去原始变量后，
+软间隔模型的对偶形式与硬间隔模型相似。区别在于松弛变量的非负约束及线性惩罚共同限制了拉格朗日乘子的取值：其上界由惩罚参数 $C$ 决定。对原始变量取极小值后，得到
 \begin{equation}\label{eq:svm-soft-dual}
 \begin{aligned}
 \max_{\boldsymbol\alpha}\quad&
@@ -448,23 +409,7 @@ $C-\alpha_i-\mu_i=0$，因此 $0\leq\alpha_i\leq C$。消去原始变量后，
 
 \subsubsection{SMO 的双变量更新机制}
 
-序列最小最优化算法（Sequential Minimal Optimization，SMO）针对对偶问题的特殊结构进行分解\cite[第7章]{lihang2019}。如果其余变量固定，只改变一个乘子就会破坏 $\boldsymbol y^{\mathsf T}\boldsymbol\alpha=0$。因此每次选两个变量 $\alpha_i,\alpha_j$，使
-\[
-y_i\alpha_i+y_j\alpha_j=s
-\]
-在更新前后保持不变。令 $d=\alpha_j^{new}-\alpha_j^{old}$，则
-\[
-\alpha_i^{new}=\alpha_i^{old}-y_i y_jd.
-\]
-软间隔的盒约束 $0\leq\alpha_i,\alpha_j\leq C$ 给出 $\alpha_j^{new}$ 的可行区间 $[L,H]$：
-\[
-(L,H)=
-\begin{cases}
-(\max(0,\alpha_j-\alpha_i),\,\min(C,C+\alpha_j-\alpha_i)),&y_i\ne y_j,\\
-(\max(0,\alpha_i+\alpha_j-C),\,\min(C,\alpha_i+\alpha_j)),&y_i=y_j.
-\end{cases}
-\]
-公式右端使用更新前的乘子。
+序列最小优化算法（Sequential Minimal Optimization，SMO）利用对偶变量必须满足 $\boldsymbol y^{\mathsf T}\boldsymbol\alpha=0$ 的特殊结构\cite[第7章]{lihang2019}。固定其他乘子，只调整一个变量通常会破坏平衡约束，因此算法每次联合选择两个变量，使 $y_i\alpha_i+y_j\alpha_j$ 保持不变，同时满足 $0\leq\alpha_i,\alpha_j\leq C$。由此可将双变量更新限制在一条有界线段上，并转化为易于求解的一维优化问题。
 
 相关几何结构或函数性质见图\ref{fig:svm-smo}。
 \begin{figure}[htbp]\centering
@@ -483,46 +428,13 @@ y_i\alpha_i+y_j\alpha_j=s
 \label{fig:svm-smo}
 \end{figure}
 
-\subsubsection{推导一元二次子问题并更新偏置}
+\subsubsection{子问题的求解与偏置更新}
 
-记 $K_{ij}=\boldsymbol x_i^{\mathsf T}\boldsymbol x_j$（核 SVM 中改用核函数），当前预测误差为 $E_i=f(\boldsymbol x_i)-y_i$。将两个乘子的变化代入对偶的最小化形式，整理得与常数无关的子目标：
-\[
-\psi(d)=\frac12\eta d^2-y_j(E_i-E_j)d,\qquad
-\eta=K_{ii}+K_{jj}-2K_{ij}.
-\]
-其中 $\eta=\|\phi(\boldsymbol x_i)-\phi(\boldsymbol x_j)\|^2\geq0$。当 $\eta>0$ 时，令 $\psi'(d)=0$，可得到无约束更新
-\[
-\widetilde\alpha_j=\alpha_j^{old}+\frac{y_j(E_i-E_j)}{\eta}.
-\]
-然后投影到可行区间：
-\[
-\alpha_j^{new}=\min\{H,\max\{L,\widetilde\alpha_j\}\},\qquad
-\alpha_i^{new}=\alpha_i^{old}+y_i y_j(\alpha_j^{old}-\alpha_j^{new}).
-\]
-若 $\eta=0$，子目标是线性的或常数，应比较区间端点的目标值；若 $L=H$，则无法更新这一对乘子。
+SMO 将每轮更新限制在满足平衡等式与盒约束的二维可行域内，进而得到一维二次优化问题。其目标曲率由两个样本在特征空间中的平方距离决定；若曲率为正，可以求出无约束极值并将其限制在可行区间内，若曲率为零，则比较可行区间端点。完成乘子更新后，根据自由支持向量的间隔条件调整偏置，并继续选择违反 KKT 条件的变量。该方法通过反复解决小规模子问题逼近整体对偶最优解，而无需直接求解完整的高维二次规划。停止条件应依据整体最优性残差与容差，而不是单次更新的大小。
 
-记 $\Delta_i=\alpha_i^{new}-\alpha_i^{old}$、$\Delta_j=\alpha_j^{new}-\alpha_j^{old}$。由自由支持向量需要满足 $y_kf(\boldsymbol x_k)=1$，得到两个偏置候选值
-\begin{align*}
-b_i&=b^{old}-E_i-y_i\Delta_iK_{ii}-y_j\Delta_jK_{ij},\\
-b_j&=b^{old}-E_j-y_i\Delta_iK_{ij}-y_j\Delta_jK_{jj}.
-\end{align*}
-若更新后 $0<\alpha_i<C$，可选 $b_i$；否则若 $0<\alpha_j<C$，选 $b_j$；两者均不自由时，标准 SMO 更新可取两候选值的中点。最终仍须核验全局 KKT 条件。
+\subsubsection{线性 SVM 的直接优化}
 
-完整训练的基本流程为：初始化可行乘子，寻找违反 KKT 条件的样本，选择第二个变量，求解上述一元二次子问题，更新偏置与误差缓存，再重复检查。选择变量的启发式策略、缓存管理和终止容差是高效实现的重要组成部分；停止不应仅以某一次更新很小为依据。
-
-\subsubsection{直接优化线性 SVM 的次梯度}
-
-对式\eqref{eq:svm-hinge-objective}，令 $I=\{i:y_if(\boldsymbol x_i)<1\}$。在恰好位于折点的样本取零次梯度时，一组合法次梯度为
-\[
-\boldsymbol g_w=\boldsymbol w-C\sum_{i\in I}y_i\boldsymbol x_i,\qquad
-g_b=-C\sum_{i\in I}y_i.
-\]
-因此可执行
-\[
-\boldsymbol w^{(k+1)}=\boldsymbol w^{(k)}-\rho_k\boldsymbol g_w,
-\qquad b^{(k+1)}=b^{(k)}-\rho_kg_b,
-\]
-其中 $\rho_k>0$ 是步长。合页损失并不处处可微，不能直接套用光滑梯度下降的全部收敛结论。适当的递减步长、次梯度有界性及其他标准条件可以支持相应收敛分析。大规模线性任务常考虑原始形式、随机次梯度或坐标下降；核 SVM 常考虑对偶分解算法。通用 QP 求解器则适合作为数学模型验证或中小规模问题的基准。
+线性 SVM 也可以直接最小化式\eqref{eq:svm-hinge-objective}。合页损失在间隔边界处不可微，因此可使用次梯度或坐标下降等优化方法。次梯度更新的方向由权重正则化及未充分满足间隔约束的样本共同决定；已经满足间隔的样本不再产生合页损失的梯度贡献。适当步长与相应的凸优化条件是收敛分析的基础。与核 SVM 的对偶分解相比，原始形式通常更适合大规模线性任务。
 
 \subsection{核技巧：从线性超平面到非线性分类边界}
 
@@ -567,13 +479,7 @@ K(\boldsymbol x,\boldsymbol z)=\langle\phi(\boldsymbol x),\phi(\boldsymbol z)\ra
 \[
 K(\boldsymbol x,\boldsymbol z)=(\boldsymbol x^{\mathsf T}\boldsymbol z)^2
 \]
-展开为
-\[
-x_1^2z_1^2+2x_1x_2z_1z_2+x_2^2z_2^2
-=\begin{pmatrix}x_1^2\\\sqrt2x_1x_2\\x_2^2\end{pmatrix}^{\mathsf T}
-\begin{pmatrix}z_1^2\\\sqrt2z_1z_2\\z_2^2\end{pmatrix}.
-\]
-故这个核对应的特征映射为 $(x_1^2,\sqrt2x_1x_2,x_2^2)^{\mathsf T}$，与前一节用于几何解释的映射不同。若显式计算高维特征十分昂贵，直接计算核函数就可能更方便。合法的实对称核应对任意有限样本产生半正定 Gram 矩阵，这是保证标准核 SVM 对偶问题凸性的关键条件。
+该核等价于特征映射 $(x_1^2,\sqrt2x_1x_2,x_2^2)^{\mathsf T}$ 中的内积，与前一节说明几何结构时采用的映射不同。核方法的关键是无需显式构造高维特征即可计算其内积。合法的实对称核必须使任意有限样本的 Gram 矩阵半正定，从而保持标准核 SVM 对偶问题的凸性。
 
 常见核函数为
 \begin{align*}
@@ -618,7 +524,7 @@ K(\boldsymbol x_i,\boldsymbol x)+b\right).
 偏置可用自由支持向量 $k$ 的等式
 $b=y_k-\sum_i\alpha_i y_iK(\boldsymbol x_i,\boldsymbol x_k)$ 恢复。如果没有自由支持向量，按 KKT 不等式确定偏置。对于稠密核矩阵，直接保存全部元素需要 $O(n^2)$ 空间，因此核技巧并不意味着所有大样本问题都能高效解决。
 
-\subsection{统计学习解释与模型评价}
+\subsection{支持向量机与逻辑回归的比较}
 
 线性 SVM 与逻辑回归可共享得分函数 $f(\boldsymbol x)=\boldsymbol w^{\mathsf T}\boldsymbol x+b$，但前者使用合页损失与间隔正则化，后者使用对数损失 $\ln(1+\exp(-yf(\boldsymbol x)))$，通常可从 Bernoulli 条件概率模型的最大似然出发推导。两种损失的图形对照见图\ref{fig:svm-losses}。逻辑回归的预测可直接解释为模型估计的条件概率；标准 SVM 的得分不是概率，如需概率输出应另行校准。
 
@@ -650,4 +556,4 @@ $b=y_k-\sum_i\alpha_i y_iK(\boldsymbol x_i,\boldsymbol x_k)$ 恢复。如果没�
 \longrightarrow\ \text{软间隔与合页损失}\ \longrightarrow\ \text{核技巧与非线性分类}.
 \end{gathered}
 \]
-学习时应特别区分样本空间和参数空间、函数间隔和几何间隔、原始变量和对偶变量、间隔违反和分类错误。对线性模型而言，COPT 等通用求解器可以直接求解凸二次规划；对核模型而言，SMO 等专门算法利用了对偶问题的盒约束和单个平衡等式。无论选择何种求解方式，都应核验可行性、最优性和实际泛化性能，而不是仅依靠算法名称或训练准确率判断结果。
+算法选择取决于数据规模、特征维数和非线性结构。线性 SVM 通常适合高维稀疏特征，核 SVM 可以描述更复杂的分类边界，但其计算与存储成本可能随样本规模显著增加。无论使用哪种求解方法，均应在相应模型假设下考察优化可行性、泛化性能与应用条件，而不只关注训练准确率。

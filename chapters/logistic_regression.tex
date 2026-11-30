@@ -99,31 +99,15 @@ J(w,b)=-\frac1m\sum_{i=1}^{m}
 \]
 对于正类，预测正类概率越高，交叉熵越小；对于负类，预测正类概率越高，交叉熵越大。交叉熵能够区分不同置信程度的错误预测。
 
-\subsection{交叉熵的梯度推导}
+\subsection{交叉熵梯度与参数更新}
 
 参数更新的大小与预测概率偏离真实标签的程度相关。对真实正类，如果预测概率很低，它便产生较大的得分梯度；如果预测已经很接近真实标签，贡献就较小。特征的大小和方向进一步决定这种误差如何传递到各个回归系数。这与最小二乘中残差乘以特征的形式相似，但其概率假设和损失性质并不相同。
 
-利用梯度下降法估计参数，需要计算目标函数 $J$ 对 $w$ 和 $b$ 的偏导数。首先求 Sigmoid 函数的导数：
-\begin{align}
-\sigma'(z)
-&=\frac{e^{-z}}{(1+e^{-z})^2}\\
-&=\sigma(z)\big[1-\sigma(z)\big].\label{eq:sigmoid-derivative}
-\end{align}
-第二步，对单样本交叉熵 $\ell=-y\ln p-(1-y)\ln(1-p)$ 关于 $p$ 求导：
-\[
-\frac{\partial\ell}{\partial p}=-\frac yp+\frac{1-y}{1-p}.
-\]
-因为 $p=\sigma(z)$，链式法则给出
-\begin{align*}
-\frac{\partial\ell}{\partial z}
-&=\frac{\partial\ell}{\partial p}\frac{\mathrm dp}{\mathrm dz}\\
-&=\left(-\frac yp+\frac{1-y}{1-p}\right)p(1-p)\\
-&=-y(1-p)+(1-y)p\\
-&=p-y.
-\end{align*}
-这一步最值得记住：\textbf{对线性得分 $z$ 求导，得到预测概率减去真实标签。}
-
-第三步，由 $z=wx+b$ 可知 $\partial z/\partial w=x$、$\partial z/\partial b=1$。所以对所有样本取平均：
+逻辑回归的梯度来自交叉熵与 Sigmoid 函数的复合关系。Sigmoid 的导数为
+\begin{equation}\label{eq:sigmoid-derivative}
+\sigma'(z)=\sigma(z)[1-\sigma(z)].
+\end{equation}
+对单样本交叉熵应用链式法则，可以将得分方向的梯度化简为 $\partial\ell/\partial z=p-y$。因此，预测概率与真实标签的差决定参数更新的基本方向，而输入特征决定每个回归系数的梯度贡献。对全部样本取平均后，得到
 \begin{equation}\label{eq:logistic-full-gradient}
 \begin{aligned}
 \frac{\partial J}{\partial w}&=\frac1m\sum_{i=1}^{m}(p_i-y_i)x_i,\\

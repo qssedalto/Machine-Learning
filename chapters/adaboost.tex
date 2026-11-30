@@ -36,25 +36,16 @@ w_{1,i}=\frac1n,\qquad \sum_{i=1}^{n}w_{m,i}=1.
 \end{equation}
 其中指示函数 $\mathbf1\{\cdot\}$ 在条件成立时为 $1$，否则为 $0$。普通错误率只看错分样本的个数，加权错误率还关心错分样本目前所占的权重。
 
-\subsection{从指数损失推导分类器权重}
+\subsection{指数损失与分类器权重}
 
-指数损失的特点是对负间隔样本产生迅速增大的代价，对具有较大正间隔的样本产生较小代价。当新的分类器能够正确判断较多当前重要的样本时，它应获得较大的组合权重；如果仅达到随机猜测水平，就没有明显理由给予正向投票贡献。下面的数学推导将这一判断转化为明确的优化准则。
+指数损失的特点是对负间隔样本产生迅速增大的代价，对具有较大正间隔的样本产生较小代价。当新的分类器能够正确判断较多当前重要的样本时，它应获得较大的组合权重；如果仅达到随机猜测水平，就没有明显理由给予正向投票贡献。指数损失为这一权重选择提供了统一的优化准则。
 
 AdaBoost 可以从\textbf{指数损失}（Exponential Loss）的逐步最小化来理解。固定第 $m$ 轮已选择的分类器 $h_m$，考虑
 \begin{equation}\label{eq:adaboost-exp-loss}
 J(\alpha)=\sum_{i=1}^{n}w_{m,i}
 \exp[-\alpha y_i h_m(\boldsymbol x_i)].
 \end{equation}
-因为 $y_i$ 和 $h_m(\boldsymbol x_i)$ 均为 $\pm1$，所以分类正确时 $y_i h_m(\boldsymbol x_i)=1$，错误时为 $-1$。按正确与错误两组拆分，式\eqref{eq:adaboost-exp-loss}等于
-\[
-J(\alpha)=(1-\varepsilon_m)e^{-\alpha}+\varepsilon_m e^\alpha.
-\]
-这变成了一个关于 $\alpha$ 的一元最优化问题。先求一阶导数：
-\[
-J'(\alpha)=-(1-\varepsilon_m)e^{-\alpha}
-+\varepsilon_m e^\alpha.
-\]
-令导数为零，整理得到 $e^{2\alpha}=(1-\varepsilon_m)/\varepsilon_m$，两边取自然对数，即得到核心公式
+由于标签和基分类器输出均取 $\pm1$，该目标可以按正确分类与错误分类两部分表示为 $(1-\varepsilon_m)e^{-\alpha}+\varepsilon_m e^\alpha$。它是关于分类器权重的一维凸目标；令一阶导数为零即可得到
 \begin{equation}\label{eq:adaboost-alpha}
 \alpha_m=\frac12\ln\frac{1-\varepsilon_m}{\varepsilon_m}.
 \end{equation}
