@@ -4,13 +4,13 @@
 
 分类正确只是一项离散判断，无法区分几乎贴着样本的边界与为两类保留较大距离的边界。假如观测受到轻微扰动，前一种边界附近的样本可能立即改变预测类别，后一种边界则有机会保持原预测。最大间隔原则正是对此类几何稳定性的数学刻画，但并不保证对任意分布变化都拥有最优泛化性能。
 
-第\ref{ch:logistic}节的逻辑回归通过概率与对数损失建立线性分类器；第\ref{ch:decision-tree}节用递归划分建立规则。现在研究另一种经典思路：如果许多直线都能把两类训练样本完全分开，应该选哪一条？
+第\ref{ch:logistic}节的逻辑回归通过概率与对数损失建立线性分类器；第\ref{ch:decision-tree}节用递归划分建立规则。对于存在多条可行分割直线的数据，支持向量机进一步依据分类边界的几何间隔选择模型。
 
 \textbf{支持向量机}（Support Vector Machine，SVM）的最大间隔思想是：在所有能正确分开训练样本的超平面中，优先选择\emph{距最近训练样本最远}的那个超平面\cite[第6章]{zhou2016}\cite[第7章]{lihang2019}。硬间隔模型、软间隔模型与核方法分别刻画线性可分、允许间隔违反及非线性分类的不同情形。
 
 \subsection{分类超平面与符号约定}
 
-法向量决定分类面的方向，偏置决定分类面相对原点的位置。判别函数输出的实数主要描述样本落在哪一侧，不能直接解释为正类概率。同时将权重和偏置乘以同一个正常数，分类面的几何位置与预测结果保持不变，因此仅比较两个模型原始得分的大小不能判断几何间隔。
+法向量决定分类面的方向，偏置决定分类面相对原点的位置。判别函数输出的实数主要描述样本落在哪一侧，不能直接解释为正类概率。同时将权重和偏置乘以同一个正的常数，分类面的几何位置与预测结果保持不变，因此仅比较两个模型原始得分的大小不能判断几何间隔。
 
 给定 $d$ 维输入向量 $\boldsymbol x\in\mathbb R^d$，线性分类超平面写作
 \begin{equation}\label{eq:svm-hyperplane}
@@ -52,7 +52,7 @@ d_i=\frac{|\boldsymbol w^{\mathsf T}\boldsymbol x_i+b|}{\|\boldsymbol w\|_2}.
 \end{equation}
 当样本正确分类时，几何间隔是正数，等于点到超平面的距离。
 
-为什么几何间隔需要除以 $\|\boldsymbol w\|_2$？如果把模型参数同时放大两倍，
+几何间隔之所以需要除以 $\|\boldsymbol w\|_2$？如果把模型参数同时放大两倍，
 \[
 (\boldsymbol w,b)\longmapsto(2\boldsymbol w,2b),
 \]
@@ -120,22 +120,39 @@ y_i(\boldsymbol w^{\mathsf T}\boldsymbol x_i+b)=1
 \subsection{最大间隔分类的几何示意}
 
 对于线性可分数据，最大间隔分类器在保持正确分类的同时最大化距离最近训练样本的几何间隔。下图给出二维样本、分类超平面及两侧间隔边界之间的关系。
-\begin{figure}[htbp]\centering
-\begin{tikzpicture}
-\begin{axis}[width=.76\textwidth,height=6.4cm,
- xmin=-5,xmax=5,ymin=-3,ymax=3,
- xlabel={$x_1$},ylabel={$x_2$},axis lines=middle,
- grid=major,grid style={draw=gray!15},xtick={-4,-2,0,2,4}]
-\addplot[only marks,mark=*,mark size=2.8pt,color=accent] coordinates {(-2,0) (-3,-2) (-4,2)};
-\addplot[only marks,mark=square*,mark size=2.8pt,color=red!65!black] coordinates {(2,0) (3,-2) (4,2)};
-\addplot[very thick,color=black] coordinates {(0,-3) (0,3)};
-\addplot[dashed,color=black!55] coordinates {(-2,-3) (-2,3)};
-\addplot[dashed,color=black!55] coordinates {(2,-3) (2,3)};
-\end{axis}
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[x=1.12cm,y=.82cm,>=stealth,font=\small]
+\fill[accent!7] (-5,-3) rectangle (0,3);
+\fill[red!8] (0,-3) rectangle (5,3);
+\fill[white,opacity=.72] (-2,-3) rectangle (2,3);
+\draw[gray!30] (-5,-3) rectangle (5,3);
+\foreach \x in {-4,-2,0,2,4}{\draw[gray!18] (\x,-3)--(\x,3);\node[below,font=\scriptsize] at (\x,-3){$\x$};}
+\foreach \y in {-2,0,2}{\draw[gray!18] (-5,\y)--(5,\y);\node[left,font=\scriptsize] at (-5,\y){$\y$};}
+\draw[accent,dashed,thick] (-2,-3)--(-2,3);
+\draw[red!65!black,dashed,thick] (2,-3)--(2,3);
+\draw[black,very thick] (0,-3)--(0,3);
+\foreach \x/\y in {-2/0,-3/-2,-4/2}{\fill[accent] (\x,\y) circle (2.8pt);}
+\foreach \x/\y in {2/0,3/-2,4/2}{\fill[red!65!black] (\x-.065,\y-.09) rectangle (\x+.065,\y+.09);}
+\draw[accent,thick] (-2,0) circle (5.8pt);
+\draw[red!65!black,thick] (2,0) circle (5.8pt);
+\draw[<->,thick] (-2,-.86)--(0,-.86) node[midway,below,font=\scriptsize]{$\gamma=2$};
+\draw[<->,thick] (0,-.86)--(2,-.86) node[midway,below,font=\scriptsize]{$\gamma=2$};
+\draw[<->,thick] (-2,-2.55)--(2,-2.55) node[midway,above]{$2/\|\boldsymbol w\|=4$};
+\draw[->,thick,accent] (0,1.2)--(1.25,1.2) node[midway,above]{$\boldsymbol w$};
+\node[above,font=\scriptsize] at (-2,3){$f=-1$};
+\node[above,font=\scriptsize] at (0,3){$f=0$};
+\node[above,font=\scriptsize] at (2,3){$f=1$};
+\node[accent] at (-3.6,2.65){负类区域};
+\node[red!65!black] at (3.6,2.65){正类区域};
+\node[below] at (0,-3.35){$x_1$};
+\node[rotate=90,above] at (-5.55,0){$x_2$};
 \end{tikzpicture}
-\caption{构造样本的最大间隔分类边界 $x_1=0$ 与两侧间隔边界 $x_1=\pm2$。}
+\caption{最大间隔分类的几何结构。实线为决策面，虚线为规范化间隔边界，带圆环的两个点是支持向量；箭头分别表示单侧间隔与两侧总宽度。}
 \label{fig:svm-max-margin}
 \end{figure}
+
+图\ref{fig:svm-max-margin}采用构造的二维线性可分样本，最优分类函数为 $f(\boldsymbol x)=x_1/2$，因此 $\boldsymbol w=(1/2,0)^{\mathsf T}$、$b=0$。两个距离决策面最近的点分别为 $(-2,0)$ 和 $(2,0)$；两者的函数间隔均为 $1$，而几何间隔均为 $2$。其他样本虽然参与训练，但并不限制当前间隔的进一步扩大。在这个例子中，只要远处样本仍满足原最优解的约束，移除或移动这些非支持向量不会改变最优权重。这也说明最大间隔方法与最小二乘回归中所有残差均进入目标函数的机制有所不同。
 
 \subsection{硬间隔的适用范围与知识联系}
 
@@ -286,6 +303,37 @@ b=y_k-\sum_i\alpha_i y_i\boldsymbol x_i^{\mathsf T}\boldsymbol x_k.
 \end{equation}
 数值实现时可以对多个这样的样本计算所得偏置取平均。
 
+\paragraph{对偶系数的图解。}
+回到图\ref{fig:svm-max-margin}的六个样本。最优对偶解可取两个最近点的乘子均为 $1/8$，其余乘子均为零。该解满足式\eqref{eq:svm-hard-kkt}的全部条件，恢复的权重正好是 $(1/2,0)^{\mathsf T}$。对偶变量不是样本的分类概率，而是用于构造最优法向量的约束乘子；非零乘子说明相应训练点进入了决策函数的展开。图\ref{fig:svm-dual-visual}把这一关系分为优化流程与具体样本权重两部分。
+
+\begin{figure}[htbp]\centering
+\begin{tikzpicture}[font=\small,>=stealth,
+stage/.style={draw=accent,fill=accent!7,rounded corners=2pt,align=center,minimum height=10mm,text width=2.65cm,inner sep=3pt}]
+\node[stage] (a) at (0,0){原始优化\\$\min \|\boldsymbol w\|^2/2$};
+\node[stage] (b) at (3.5,0){拉格朗日函数\\引入 $\alpha_i$};
+\node[stage] (c) at (7,0){对偶二次规划\\求解 $\boldsymbol\alpha$};
+\node[stage] (d) at (10.5,0){KKT 条件\\识别支持向量};
+\draw[->,thick,accent] (a)--(b);
+\draw[->,thick,accent] (b)--(c);
+\draw[->,thick,accent] (c)--(d);
+\end{tikzpicture}
+
+\vspace{5pt}
+\begin{tikzpicture}
+\begin{axis}[width=.78\textwidth,height=4.9cm,ybar,bar width=15pt,
+xmin=.45,xmax=6.55,ymin=0,ymax=.155,xtick={1,2,3,4,5,6},
+xticklabels={$(-4,2)$,$(-3,-2)$,$(-2,0)$,$(2,0)$,$(3,-2)$,$(4,2)$},
+xticklabel style={font=\scriptsize},ylabel={对偶乘子 $\alpha_i$},
+ytick={0,.05,.1,.125},grid=major,grid style={draw=gray!15},
+nodes near coords,point meta=y,nodes near coords style={font=\scriptsize,/pgf/number format/fixed,/pgf/number format/precision=3}]
+\addplot[fill=accent!65,draw=accent] coordinates {(1,0)(2,0)(3,.125)(4,.125)(5,0)(6,0)};
+\end{axis}
+\end{tikzpicture}
+\caption{从原始优化到对偶稀疏表示的流程（上）；六点硬间隔实例的精确最优乘子（下）。只有两点进入决策函数。}
+\label{fig:svm-dual-visual}
+\end{figure}
+非零乘子的稀疏性来自互补松弛条件，而不是在训练前人为删除样本。在其他数据集中，支持向量的数目可能明显增加；对于类别重叠的软间隔模型，违反间隔的样本也可能成为支持向量。
+
 \subsection{软间隔 SVM：噪声、异常点与正则化}
 
 \subsubsection{松弛变量与软间隔优化模型}
@@ -368,7 +416,7 @@ xlabel={$t=yf(\boldsymbol x)$},ylabel={损失},grid=major,grid style={draw=gray!
 \label{fig:svm-losses}
 \end{figure}
 
-将式\eqref{eq:svm-hinge-objective}除以正常数 $Cn$，可写为正则化经验风险形式：
+将式\eqref{eq:svm-hinge-objective}除以正的常数 $Cn$，可写为正则化经验风险形式：
 \[
 \min_{\boldsymbol w,b}\quad
 \frac{\lambda}{2}\|\boldsymbol w\|^2+
@@ -379,7 +427,41 @@ xlabel={$t=yf(\boldsymbol x)$},ylabel={损失},grid=major,grid style={draw=gray!
 
 \subsubsection{惩罚参数与模型权衡}
 
-惩罚参数 $C$ 控制间隔违反的代价与权重范数之间的权衡。增大 $C$ 通常会提高对间隔违反的惩罚，但不能保证分类边界按某个固定方向移动。应结合验证数据选择参数。
+惩罚参数 $C$ 控制间隔违反的代价与权重范数之间的权衡。对于同一训练集，较小的 $C$ 更强调正则化，通常容许更多间隔违反；较大的 $C$ 更强调降低总合页损失。这里的损失不仅包含错分点，还包含正确分类但落在间隔带内的点。因此 $C$ 既不是错误样本数量的上限，也不能单独决定测试误差。
+
+图\ref{fig:svm-c-tradeoff}使用同一组具有类别重叠的构造样本说明这种权衡。正类位于 $(2,\pm0.8)$ 和 $(-0.5,\pm0.8)$，负类位于 $(-2,\pm0.8)$ 和 $(0.5,\pm0.8)$。由样本对称性与目标凸性，可以取 $w_2=0,b=0$ 的最优解；在此截面最优权重为 $w_1=\min(6C,1/2)$。当 $C=0.05$ 时，$w_1=0.3$，单侧规范化间隔为 $10/3$；当 $C=0.5$ 时，$w_1=0.5$，单侧间隔为 $2$。两种模型在该对称例子中的决策面相同，间隔宽度和合页损失却不同，且错分样本仍然存在。这表明增大 $C$ 并不必然改变分类面的位置或消除所有错分。
+
+\begin{figure}[htbp]\centering
+\begin{tikzpicture}[font=\small,x=.78cm,y=.92cm]
+\foreach \off/\m/\ttl in {0/3.333/$C=0.05$,9.2/2/$C=0.5$}{
+\begin{scope}[shift={(\off,0)}]
+\fill[accent!8] (-4,-1.65) rectangle (0,1.65);
+\fill[red!8] (0,-1.65) rectangle (4,1.65);
+\fill[white,opacity=.63] (-\m,-1.65) rectangle (\m,1.65);
+\draw[gray!45] (-4,-1.65) rectangle (4,1.65);
+\draw[accent,dashed,thick] (-\m,-1.65)--(-\m,1.65);
+\draw[red!65!black,dashed,thick] (\m,-1.65)--(\m,1.65);
+\draw[very thick] (0,-1.65)--(0,1.65);
+\foreach \yy in {-.8,.8}{
+\foreach \xx in {-2,.5}{\fill[accent] (\xx,\yy) circle (2.5pt);}
+\foreach \xx in {2,-.5}{\fill[red!65!black] (\xx-.07,\yy-.06) rectangle (\xx+.07,\yy+.06);}
+\draw[gray,thick] (-.5,\yy) circle (4.7pt);
+\draw[gray,thick] (.5,\yy) circle (4.7pt);}
+\foreach \xx in {-4,-2,0,2,4}{\node[below,font=\scriptsize] at (\xx,-1.65){$\xx$};}
+\node[above,font=\normalsize] at (0,1.65){\ttl};
+\node[below] at (0,-2.05){$x_1$};
+\draw[<->,thick] (-\m,0)--(\m,0);
+\end{scope}}
+\end{tikzpicture}
+
+\smallskip
+{\small \textcolor{accent}{$\bullet$} 负类\qquad
+\textcolor{red!65!black}{$\blacksquare$} 正类\qquad
+圆环：错分样本}
+\caption{软间隔 SVM 的惩罚参数对照。左右两图为同一组构造数据上的解析最优解，虚线标记 $f=\pm1$，实线标记 $f=0$；横向箭头表示两侧间隔总宽度。}
+\label{fig:svm-c-tradeoff}
+\end{figure}
+该例用于解释目标函数的性质，不用于选择普遍最优的 $C$。在实际任务中，仍需结合特征尺度和交叉验证确定惩罚参数。
 
 \subsubsection{软间隔对偶与三种乘子状态}
 
@@ -524,6 +606,47 @@ K(\boldsymbol x_i,\boldsymbol x)+b\right).
 偏置可用自由支持向量 $k$ 的等式
 $b=y_k-\sum_i\alpha_i y_iK(\boldsymbol x_i,\boldsymbol x_k)$ 恢复。如果没有自由支持向量，按 KKT 不等式确定偏置。对于稠密核矩阵，直接保存全部元素需要 $O(n^2)$ 空间，因此核技巧并不意味着所有大样本问题都能高效解决。
 
+\subsubsection{非线性决策区域的图解}
+
+核函数不仅能够将样本映射为线性可分的表示，还能使原始输入空间中的决策边界具有非线性形状。考虑四个点 $(\pm1,\pm1)$，令标签 $y=\operatorname{sign}(x_1x_2)$。这是典型的异或型分类结构：两类样本在原始平面中交替分布，任何单条直线都无法将其完全分开。采用二次齐次多项式核 $K(\boldsymbol x,\boldsymbol z)=(\boldsymbol x^{\mathsf T}\boldsymbol z)^2$，当 $C\geq1/8$ 时，可取四个乘子均为 $1/8$，偏置为零。这组参数满足对偶可行性和 KKT 条件，得到精确的核决策函数 $f(\boldsymbol x)=x_1x_2$。原空间中的边界由两条坐标轴组成，而在特征空间中仍可写成关于映射特征的线性超平面。
+
+\begin{figure}[htbp]\centering
+\begin{tikzpicture}[x=1.1cm,y=1.1cm,font=\small,>=stealth]
+\fill[accent!11] (-2,0) rectangle (0,2);
+\fill[accent!11] (0,-2) rectangle (2,0);
+\fill[red!12] (0,0) rectangle (2,2);
+\fill[red!12] (-2,-2) rectangle (0,0);
+\draw[gray!45] (-2,-2) rectangle (2,2);
+\draw[very thick] (-2,0)--(2,0);
+\draw[very thick] (0,-2)--(0,2);
+\foreach \x/\y in {-1/1,1/-1}{\fill[accent] (\x,\y) circle (3pt);\draw[accent] (\x,\y) circle (6pt);}
+\foreach \x/\y in {1/1,-1/-1}{\fill[red!65!black] (\x-.065,\y-.065) rectangle (\x+.065,\y+.065);\draw[red!65!black] (\x,\y) circle (6pt);}
+\node[above] at (0,2){原空间：$f(x_1,x_2)=x_1x_2$};
+\node[below] at (0,-2){$x_1$};
+\node[left] at (-2,0){$x_2$};
+\node[font=\scriptsize,accent] at (-1.5,1.6){$f<0$};
+\node[font=\scriptsize,red!65!black] at (1.5,1.6){$f>0$};
+\draw[->,very thick,accent] (2.35,0)--(3.25,0) node[midway,above,font=\scriptsize]{$\phi$};
+\begin{scope}[shift={(5.45,0)}]
+\fill[accent!11] (-1.8,-2) rectangle (1.8,0);
+\fill[red!12] (-1.8,0) rectangle (1.8,2);
+\draw[gray!45] (-1.8,-2) rectangle (1.8,2);
+\draw[very thick] (-1.8,0)--(1.8,0);
+\foreach \x in {-.6,.6}{\fill[accent] (\x,-1.414) circle (3pt);}
+\foreach \x in {-.6,.6}{\fill[red!65!black] (\x-.065,1.414-.065) rectangle (\x+.065,1.414+.065);}
+\node[above] at (0,2){映射特征的判别方向};
+\node[right,font=\scriptsize] at (1.8,0){$0$};
+\node[left,font=\scriptsize] at (-1.8,1.414){$\sqrt2$};
+\node[left,font=\scriptsize] at (-1.8,-1.414){$-\sqrt2$};
+\node[below] at (0,-2){$\phi_2=\sqrt2 x_1x_2$（纵向）};
+\end{scope}
+\end{tikzpicture}
+\caption{二次多项式核的异或分类实例。左图为精确决策区域，圆环标记非零乘子的样本；右图仅展示决定类别的映射特征 $\phi_2$，横向位置为避免遮挡的示意偏移，并非另一真实特征。}
+\label{fig:svm-xor}
+\end{figure}
+
+这一实例与前文同心圆的显式映射相互补充：前者说明核 SVM 的对偶表示能够真正产生非线性决策区域，后者展示提高表示维数如何改变可分性。核函数必须保证 Gram 矩阵半正定，但不意味着任意一种核都能适合任意分类问题。
+
 \subsection{支持向量机与逻辑回归的比较}
 
 线性 SVM 与逻辑回归可共享得分函数 $f(\boldsymbol x)=\boldsymbol w^{\mathsf T}\boldsymbol x+b$，但前者使用合页损失与间隔正则化，后者使用对数损失 $\ln(1+\exp(-yf(\boldsymbol x)))$，通常可从 Bernoulli 条件概率模型的最大似然出发推导。两种损失的图形对照见图\ref{fig:svm-losses}。逻辑回归的预测可直接解释为模型估计的条件概率；标准 SVM 的得分不是概率，如需概率输出应另行校准。
@@ -546,6 +669,57 @@ $b=y_k-\sum_i\alpha_i y_iK(\boldsymbol x_i,\boldsymbol x_k)$ 恢复。如果没�
 
 建议结合《统计学习方法》第7章、《机器学习》第6章以及 ISLP 第9章继续阅读\cite{lihang2019,zhou2016,james2023}。
 
+\subsection{多分类支持向量机与模型诊断}
+
+标准 SVM 首先定义二分类任务。对于 $K$ 个类别，可采用一对其余（one-versus-rest, OvR）训练 $K$ 个分类器，或采用一对一（one-versus-one, OvO）训练 $K(K-1)/2$ 个分类器。OvR 可以依据各分类器的判别得分选择类别，但不同得分不必具有相同概率意义；OvO 通常将各二分类预测通过投票或规定的决策规则组合起来。实际选择依赖类别分布、算法实现和数据规模。
+
+多分类模型的诊断应区分分类边界的可视化与独立验证结果。对于高维输入，可以固定其余特征以展示两个特征的条件决策区域，但这种切片既不是完整高维边界，也不能当成测试准确率。若同一天、同一对象或同一次实验中的记录存在依赖关系，应以日期、对象或实验为分组单位划分训练与验证数据，并在每个训练折内部完成标准化、特征选择和超参数选择。
+
+令 $M_{ij}$ 表示真实类别 $i$ 被预测为类别 $j$ 的样本数，则总体准确率与平衡准确率分别为
+\begin{equation}\label{eq:svm-multiclass-eval}
+\operatorname{Acc}=\frac{\sum_i M_{ii}}{\sum_{i,j}M_{ij}},\qquad
+\operatorname{BA}=\frac1K\sum_{i=1}^{K}
+\frac{M_{ii}}{\sum_jM_{ij}}.
+\end{equation}
+平衡准确率对每个真实类别赋予相同权重，适合在类别数量不均衡时辅助解释总体准确率。图\ref{fig:svm-confusion-illustration}采用人为构造的混淆矩阵演示这一诊断方法，并非某次 SVM 训练的实测结果。
+
+\begin{figure}[htbp]\centering
+\begin{minipage}{.47\linewidth}\centering
+\begin{tikzpicture}[x=1.28cm,y=1.28cm,font=\small]
+\foreach \i/\j/\v in {0/0/34,1/0/4,2/0/2,0/1/7,1/1/11,2/1/2,0/2/4,1/2/4,2/2/2}{
+\pgfmathtruncatemacro{\shade}{12+2.25*\v}
+\fill[accent!\shade] (\i,-\j) rectangle (\i+1,-\j-1);
+\draw[white] (\i,-\j) rectangle (\i+1,-\j-1);
+\ifnum\v>20
+\node[white,font=\bfseries] at (\i+.5,-\j-.5){\v};
+\else
+\node[font=\bfseries] at (\i+.5,-\j-.5){\v};
+\fi}
+\foreach \i/\cl in {0/A,1/B,2/C}{
+\node[below] at (\i+.5,-3){\cl};
+\node[left] at (0,-\i-.5){\cl};}
+\node[below] at (1.5,-3.38){预测类别};
+\node[rotate=90,above] at (-.65,-1.5){真实类别};
+\node[above] at (1.5,.04){(a) 混淆矩阵};
+\end{tikzpicture}
+\end{minipage}\hfill
+\begin{minipage}{.50\linewidth}\centering
+\begin{tikzpicture}
+\begin{axis}[width=.96\linewidth,height=5.1cm,ybar,bar width=13pt,
+xmin=.45,xmax=3.55,ymin=0,ymax=1.12,xtick={1,2,3},xticklabels={A,B,C},
+ytick={0,.25,.5,.75,1},ylabel={召回率},title={(b) 类别召回率},
+grid=major,grid style={draw=gray!15},nodes near coords,
+nodes near coords style={font=\scriptsize,/pgf/number format/fixed,/pgf/number format/precision=2}]
+\addplot[fill=accent!65,draw=accent] coordinates {(1,.85)(2,.55)(3,.20)};
+\end{axis}
+\end{tikzpicture}
+\end{minipage}
+\caption{多分类结果的诊断示意：混淆矩阵使用人为设定的70个样本计数，类别召回率根据各行计数直接计算；该图仅说明评价指标，不代表真实训练或验证结果。}
+\label{fig:svm-confusion-illustration}
+\end{figure}
+
+图中 A 类的召回率为 $85\%$，而少数类 C 的召回率只有 $20\%$。尽管总体准确率为 $47/70\approx67.14\%$，平衡准确率仅为 $(0.85+0.55+0.20)/3\approx53.33\%$。仅报告总体准确率容易掩盖少数类的识别困难。因此，实际研究除了提供决策区域与总体指标外，还应同时展示混淆矩阵、类别召回率以及与数据依赖结构相匹配的验证方案。
+
 \subsection{算法选择与适用条件}
 
 支持向量机的完整逻辑可以概括为：
@@ -553,7 +727,8 @@ $b=y_k-\sum_i\alpha_i y_iK(\boldsymbol x_i,\boldsymbol x_k)$ 恢复。如果没�
 \begin{gathered}
 \text{分类超平面}\ \longrightarrow\ \text{几何间隔}\ \longrightarrow\ \text{凸二次规划}\\
 \longrightarrow\ \text{拉格朗日对偶与 KKT 条件}\ \longrightarrow\ \text{支持向量展开}\\
-\longrightarrow\ \text{软间隔与合页损失}\ \longrightarrow\ \text{核技巧与非线性分类}.
+\longrightarrow\ \text{软间隔与合页损失}\ \longrightarrow\ \text{核技巧与非线性分类}\\
+\longrightarrow\ \text{多分类与独立验证}.
 \end{gathered}
 \]
 算法选择取决于数据规模、特征维数和非线性结构。线性 SVM 通常适合高维稀疏特征，核 SVM 可以描述更复杂的分类边界，但其计算与存储成本可能随样本规模显著增加。无论使用哪种求解方法，均应在相应模型假设下考察优化可行性、泛化性能与应用条件，而不只关注训练准确率。
