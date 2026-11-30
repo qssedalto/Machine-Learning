@@ -34,6 +34,12 @@ e_i=y_i-\hat y_i=y_i-(wx_i+b).
 \end{equation}
 最小二乘法要求找到使 RSS（等价地，使 MSE）最小的参数。
 
+图\ref{fig:chapter-02-residuals}给出了相应的图形说明。图中竖直线段表示观测值与拟合值的差，其平方和构成最小二乘目标。
+\begin{figure}[!htbp]\centering
+\includegraphics[width=.76\linewidth,height=.29\textheight,keepaspectratio]{figures/chapters/02_residuals.pdf}
+\caption{一元线性回归的拟合直线与残差（构造数据）。}\label{fig:chapter-02-residuals}
+\end{figure}
+
 \subsection{训练目标函数的缩放}
 
 为了计算方便，训练时还常写
@@ -61,7 +67,7 @@ J(w,b)=\frac1{2n}\sum_{i=1}^{n}(wx_i+b-y_i)^2.
 \begin{equation}\label{eq:intercept-ls}
 b=\bar y-w\bar x.
 \end{equation}
-得到：\textbf{带截距项的普通最小二乘直线经过均值点 $(\bar x,\bar y)$}。
+因此，\textbf{带截距项的普通最小二乘直线经过均值点 $(\bar x,\bar y)$}。
 
 \subsection{斜率参数的最小二乘估计}
 

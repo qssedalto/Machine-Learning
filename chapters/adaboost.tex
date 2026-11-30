@@ -71,6 +71,12 @@ Z_m=\sum_{i=1}^{n}w_{m,i}
 \end{equation}
 是使新权重之和等于 $1$ 的归一化因子。分类正确的样本在归一化前乘以 $e^{-\alpha_m}$，分类错误的样本乘以 $e^{\alpha_m}$。因此，\textbf{被错分样本相对于正确样本的权重会上升}。
 
+图\ref{fig:chapter-09-reweight}给出了相应的图形说明。图中五个等权样本有一个被错分，按照本节的更新公式重新归一化后，错分样本的相对权重上升。
+\begin{figure}[!htbp]\centering
+\includegraphics[width=.76\linewidth,height=.29\textheight,keepaspectratio]{figures/chapters/09_reweight.pdf}
+\caption{一次 AdaBoost 权重更新前后的样本权重（构造示意）。}\label{fig:chapter-09-reweight}
+\end{figure}
+
 \subsection{指数损失、前向分步与局限性}
 
 从优化角度看，每轮训练可视为在已有加法模型上增加一个函数方向，再沿该方向选择新系数。它区别于一次性联合优化所有学习器，因为已确定的项通常保持固定。迭代轮数、基学习器复杂度与数据质量共同影响预测表现。当难分类样本主要来自错误标签而不是实际复杂结构时，持续强调这些样本未必能够改善泛化能力。
@@ -86,7 +92,7 @@ AdaBoost 的一个局限是：如果某些训练标签本身错误，算法可�
 
 \subsection{与 Bagging 的联系和区别}
 
-相关内容汇总于表\ref{tab:bagging-boosting}。
+见表\ref{tab:bagging-boosting}。
 \begin{table}[htbp]\centering
 \caption{Bagging 与 AdaBoost 的机制比较}\label{tab:bagging-boosting}
 \begin{tabularx}{\textwidth}{p{29mm}XX}\toprule

@@ -80,6 +80,10 @@ jobs:
           test -s figures/svm/matlab_svm_diagnostics.fig
           test -s figures/svm/matlab_svm_metrics.csv
           test -s figures/svm/matlab_version.txt
+          for id in 01_samples 02_residuals 03_convergence 04_cross_entropy 05_cross_validation 06_penalties 07_impurity 08_ensemble_variance 09_reweight; do
+            test -s "figures/chapters/$id.pdf"
+            test -s "figures/chapters/$id.fig"
+          done
           cat figures/svm/matlab_version.txt
           cat figures/svm/matlab_svm_metrics.csv
 
@@ -106,8 +110,8 @@ jobs:
       - name: 保存 MATLAB 图形与结果
         uses: actions/upload-artifact@v6
         with:
-          name: MATLAB-SVM-Figures
-          path: figures/svm/
+          name: MATLAB-Figures
+          path: figures/
           if-no-files-found: error
           retention-days: 30
 
@@ -128,8 +132,8 @@ jobs:
           path: .
       - uses: actions/download-artifact@v6
         with:
-          name: MATLAB-SVM-Figures
-          path: figures/svm
+          name: MATLAB-Figures
+          path: figures
       - name: 同步构建产物
         run: |
           git fetch origin main
@@ -139,7 +143,7 @@ jobs:
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -- main.pdf figures/svm/matlab_svm_diagnostics.pdf figures/svm/matlab_svm_metrics.csv figures/svm/matlab_version.txt
+          git add -- main.pdf figures/svm/matlab_svm_diagnostics.pdf figures/svm/matlab_svm_metrics.csv figures/svm/matlab_version.txt figures/chapters/*.pdf
           if git diff --cached --quiet; then
             echo "构建产物未变化。"
             exit 0

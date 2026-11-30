@@ -59,7 +59,7 @@ P(x_i\text{ 至少出现一次})
 \end{equation}
 这条式子建立在\emph{等方差、等两两相关}的假设之上，适合说明集成的统计原理，不能直接理解为任意随机森林的分类测试误差公式。
 
-相关内容汇总于表\ref{tab:ensemble-variance}。
+见表\ref{tab:ensemble-variance}。
 \begin{table}[htbp]\centering
 \caption{基学习器相关性与集成方差}\label{tab:ensemble-variance}
 \begin{tabular}{p{28mm}p{50mm}p{60mm}}\toprule
@@ -72,6 +72,12 @@ $\rho=1$&$\sigma^2$&模型完全同向波动，平均不起作用\\\bottomrule
 
 当基学习器之间的预测相关性固定为正值时，仅增加模型数量所能获得的方差改善存在下限。\textbf{降低基学习器之间的相关性，和增加基学习器数量一样值得考虑。}
 
+图\ref{fig:chapter-08-ensemble-variance}给出了相应的图形说明。图中纵轴为集成方差与单个学习器方差之比；相关性越高，增加学习器数量所能降低的方差越有限。
+\begin{figure}[!htbp]\centering
+\includegraphics[width=.76\linewidth,height=.29\textheight,keepaspectratio]{figures/chapters/08_ensemble_variance.pdf}
+\caption{不同基学习器相关性下的相对集成方差。}\label{fig:chapter-08-ensemble-variance}
+\end{figure}
+
 \subsection{随机特征选择机制}
 
 特征随机性发生在建树的各个节点，而不是先删除一些特征再训练整个森林。这使普通树中反复占据根节点的强特征在某些候选集合中暂时缺席，其他特征便有机会形成不同的规则。随机森林也并不是完全随机地决定节点：在随机抽取的候选集合内部，仍然按照相应划分准则进行学习。
@@ -82,7 +88,7 @@ $\rho=1$&$\sigma^2$&模型完全同向波动，平均不起作用\\\bottomrule
 
 设全部特征数为 $p$，每个节点候选特征数为 $m$。$m=p$ 时，算法接近常规决策树 Bagging；$m=1$ 时，每个节点只有一个候选特征；分类随机森林中经常取 $m\approx\sqrt p$ 作为起点，但这并非必须遵守的常数。
 
-相关内容汇总于表\ref{tab:bagging-forest}。
+见表\ref{tab:bagging-forest}。
 \begin{table}[htbp]\centering
 \caption{Bagging 与随机森林的机制比较}\label{tab:bagging-forest}
 \begin{tabularx}{\textwidth}{p{31mm}XX}\toprule

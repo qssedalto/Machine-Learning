@@ -79,7 +79,7 @@ Lasso 与岭回归的关键区别来自惩罚函数在零附近的几何性质�
 \end{equation}
 L2 与 L1 惩罚所用的量并不相同，不能仅比较惩罚数值来判断算法优劣。
 
-相关内容汇总于表\ref{tab:ridge-lasso}。
+见表\ref{tab:ridge-lasso}。
 \begin{table}[htbp]\centering
 \caption{岭回归与 Lasso 的性质比较}\label{tab:ridge-lasso}
 \begin{tabularx}{\textwidth}{p{28mm}XX}\toprule
@@ -96,6 +96,12 @@ Lasso 的最优性条件可用次梯度表示。令 $J_{\mathrm{fit}}$ 为数据
 0\in \nabla J_{\mathrm{fit}}(\hat{\boldsymbol w})+\lambda\partial\|\hat{\boldsymbol w}\|_1.
 \]
 由于绝对值函数在零点的次梯度为 $[-1,1]$，当某一坐标的拟合梯度绝对值不超过 $\lambda$ 时，零系数能够满足该坐标的最优性条件。这是 Lasso 产生稀疏解的机制。
+
+图\ref{fig:chapter-06-penalties}给出了相应的图形说明。图中 L1 边界具有坐标轴上的尖角，L2 边界则为圆形，对应两种惩罚的几何差异。
+\begin{figure}[!htbp]\centering
+\includegraphics[width=.76\linewidth,height=.29\textheight,keepaspectratio]{figures/chapters/06_penalties.pdf}
+\caption{二维参数空间中的 L1 与 L2 单位范数约束边界。}\label{fig:chapter-06-penalties}
+\end{figure}
 
 \subsection{正则化强度的选择}
 

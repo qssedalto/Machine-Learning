@@ -13,7 +13,7 @@
 \textbf{过拟合}（Overfitting）指模型过度适应训练样本的细节，甚至记住其中的噪声和偶然性，结果在未见数据上表现不佳。
 
 \textbf{欠拟合}（Underfitting）则是模型能力或训练程度不足，没能充分表示数据中的主要规律。例如数据明显呈曲线趋势，却始终只用一条直线拟合，训练误差可能很大，新数据预测也不理想。
-相关内容汇总于表\ref{tab:fit-regimes}。
+见表\ref{tab:fit-regimes}。
 \begin{table}[htbp]\centering
 \caption{欠拟合、适度拟合与过拟合的典型表现}\label{tab:fit-regimes}
 \begin{tabularx}{\textwidth}{p{22mm}XX}\toprule
@@ -56,13 +56,7 @@ $\mathbb E$ 是期望，$P$ 是目标数据的联合分布。该目标分布通�
 \textbf{留出法}（Hold-out）是把数据拆成相互不重叠的训练部分与评价部分，例如 $700$ 条训练、$300$ 条测试。不同随机划分可能带来不同结果。
 
 \textbf{$K$ 折交叉验证}（$K$-Fold Cross Validation）利用多次划分缓解偶然性。以 $5$ 折为例：
-\begin{enumerate}
-\item 将训练部分划分为五份，记作第 1～5 折。
-\item 第一次用第 2～5 折训练，用第 1 折验证。
-\item 第二次用第 1、3、4、5 折训练，用第 2 折验证。
-\item 依次轮换，使每一折都恰好作为一次验证集。
-\item 把五次验证误差汇总，用来比较模型。
-\end{enumerate}
+以五折交叉验证为例，将训练部分划分为五份，每轮保留其中一折用于验证，其余四折用于拟合。依次轮换直至每折均作为一次验证集，再汇总五次验证误差以比较模型。
 当各折样本量相同时，交叉验证平均误差为
 \begin{equation}\label{eq:kfold}
 \boxed{E_{\mathrm{CV}}=\frac1K\sum_{k=1}^{K}E_k.}
@@ -72,6 +66,12 @@ $E_k$ 表示第 $k$ 次验证的平均误差。若各折样本数 $n_k$ 不同�
 E_{\mathrm{CV,weighted}}=\frac{\sum_k n_kE_k}{\sum_k n_k}.
 \end{equation}
 五折、十折都是常见的交叉验证方案；折数的选择需要结合样本量与估计精度。
+
+图\ref{fig:chapter-05-cross-validation}给出了相应的图形说明。图中每行代表一次验证，每折恰好作为一次验证集，独立测试集不参与这些轮次。
+\begin{figure}[!htbp]\centering
+\includegraphics[width=.76\linewidth,height=.29\textheight,keepaspectratio]{figures/chapters/05_cross_validation.pdf}
+\caption{五折交叉验证的训练与验证划分。}\label{fig:chapter-05-cross-validation}
+\end{figure}
 
 \subsection{数据泄漏}
 

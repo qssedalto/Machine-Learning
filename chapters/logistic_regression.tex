@@ -11,7 +11,7 @@
 y=\begin{cases}1,&\text{通过考试},\\0,&\text{未通过考试}.\end{cases}
 \]
 例如，考虑以下包含学习时间与是否通过考试的数据：
-相关内容汇总于表\ref{tab:logistic-samples}。
+见表\ref{tab:logistic-samples}。
 \begin{table}[htbp]\centering
 \caption{二分类任务的构造样本}\label{tab:logistic-samples}
 \begin{tabular}{cc}\toprule
@@ -99,6 +99,12 @@ J(w,b)=-\frac1m\sum_{i=1}^{m}
 \]
 对于正类，预测正类概率越高，交叉熵越小；对于负类，预测正类概率越高，交叉熵越大。交叉熵能够区分不同置信程度的错误预测。
 
+图\ref{fig:chapter-04-cross-entropy}给出了相应的图形说明。图中两条曲线分别对应真实标签为 $0$ 和 $1$，预测概率偏离真实类别时损失增大。
+\begin{figure}[!htbp]\centering
+\includegraphics[width=.76\linewidth,height=.29\textheight,keepaspectratio]{figures/chapters/04_cross_entropy.pdf}
+\caption{二元交叉熵随预测概率变化的曲线。}\label{fig:chapter-04-cross-entropy}
+\end{figure}
+
 \subsection{交叉熵梯度与参数更新}
 
 参数更新的大小与预测概率偏离真实标签的程度相关。对真实正类，如果预测概率很低，它便产生较大的得分梯度；如果预测已经很接近真实标签，贡献就较小。特征的大小和方向进一步决定这种误差如何传递到各个回归系数。这与最小二乘中残差乘以特征的形式相似，但其概率假设和损失性质并不相同。
@@ -117,8 +123,8 @@ J(w,b)=-\frac1m\sum_{i=1}^{m}
 对应的梯度下降更新为
 \begin{equation}\label{eq:logistic-update}
 \begin{aligned}
-w_{\text{新}}&=w_{\text{旧}}-\eta\frac1m\sum_{i=1}^{m}(p_i-y_i)x_i,\\
-b_{\text{新}}&=b_{\text{旧}}-\eta\frac1m\sum_{i=1}^{m}(p_i-y_i).
+w^{(t+1)}&=w^{(t)}-\eta\frac1m\sum_{i=1}^{m}(p_i-y_i)x_i,\\
+b^{(t+1)}&=b^{(t)}-\eta\frac1m\sum_{i=1}^{m}(p_i-y_i).
 \end{aligned}
 \end{equation}
 与线性回归相似：求预测与真实值的差，再求平均并更新参数。逻辑回归用的是概率 $p_i$，线性回归用的是线性预测值 $\hat y_i$。

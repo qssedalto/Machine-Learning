@@ -8,7 +8,7 @@
 
 决策树包含\textbf{根节点}、用于继续判断的\textbf{内部节点}以及输出类别的\textbf{叶节点}。它通过递归划分数据建立预测规则，不必预先假设 $\boldsymbol w^{\mathsf T}\boldsymbol x+b$ 这样的线性边界。以下贷款数据仅为教学构造，不代表实际银行审批政策。
 
-相关内容汇总于表\ref{tab:tree-samples}。
+见表\ref{tab:tree-samples}。
 \begin{table}[htbp]\centering
 \caption{分类树的构造数据}\label{tab:tree-samples}
 \begin{tabular}{cccc}\toprule
@@ -95,7 +95,7 @@ G(p)=1-p^2-(1-p)^2=2p(1-p).
 \]
 其最大值为 $1/2$（两类各占一半），最小值为 $0$（纯节点）。基尼指数与熵的数值范围不相同，但都用于衡量类别混杂程度。
 
-相关内容汇总于表\ref{tab:tree-criteria}。
+见表\ref{tab:tree-criteria}。
 \begin{table}[htbp]\centering
 \caption{常见决策树算法及划分准则}\label{tab:tree-criteria}
 \begin{tabularx}{\textwidth}{p{29mm}p{27mm}X}\toprule
@@ -106,6 +106,12 @@ CART 分类树&基尼不纯度&通常采用二叉划分\\\bottomrule
 \end{tabularx}
 \end{table}
 在实际任务中，特征是否连续、是否存在缺失值、剪枝策略及其他约束也会影响建树方式，不能仅凭划分准则判断某种算法一定最优。
+
+图\ref{fig:chapter-07-impurity}给出了相应的图形说明。图中横坐标为正类比例，两种不纯度在类别均衡处达到最大值，在纯节点处为零。
+\begin{figure}[!htbp]\centering
+\includegraphics[width=.76\linewidth,height=.29\textheight,keepaspectratio]{figures/chapters/07_impurity.pdf}
+\caption{二分类节点的信息熵与基尼指数。}\label{fig:chapter-07-impurity}
+\end{figure}
 
 \subsection{决策树过拟合与剪枝}
 
