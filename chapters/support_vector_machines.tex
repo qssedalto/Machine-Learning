@@ -1,4 +1,14 @@
 \section{支持向量机与最大间隔分类}\label{ch:svm}
+\begingroup
+% Chapter-local float policy: reserve room for explanatory text.
+\renewcommand{\topfraction}{0.88}
+\renewcommand{\bottomfraction}{0.65}
+\renewcommand{\textfraction}{0.12}
+\renewcommand{\floatpagefraction}{0.82}
+\setlength{\textfloatsep}{9pt plus 2pt minus 2pt}
+\setlength{\intextsep}{9pt plus 2pt minus 2pt}
+\setlength{\abovecaptionskip}{5pt}
+\setlength{\belowcaptionskip}{3pt}
 
 \subsection{最大间隔分类的建模动机}
 
@@ -7,6 +17,8 @@
 第\ref{ch:logistic}节的逻辑回归通过概率与对数损失建立线性分类器；第\ref{ch:decision-tree}节用递归划分建立规则。对于存在多条可行分割直线的数据，支持向量机进一步依据分类边界的几何间隔选择模型。
 
 \textbf{支持向量机}（Support Vector Machine，SVM）的最大间隔思想是：在所有能正确分开训练样本的超平面中，优先选择\emph{距最近训练样本最远}的那个超平面\cite[第6章]{zhou2016}\cite[第7章]{lihang2019}。硬间隔模型、软间隔模型与核方法分别刻画线性可分、允许间隔违反及非线性分类的不同情形。
+
+从统计学习的角度，训练误差只是有限样本上的评价。两个分类器即使都没有训练错误，它们对尚未观测样本的判断仍可能不同。最大间隔利用特征空间中的距离为选择边界提供额外准则，相当于对分类器的复杂程度和局部稳定性施加限制。它不是在估计类别的总体密度，也不要求各类别服从高斯分布；其学习过程直接围绕带标签的观测与判别函数展开。在非线性模型中，所讨论的距离是特征映射后的空间距离，不能机械地解释成原始物理单位中的距离。
 
 \subsection{分类超平面与符号约定}
 
@@ -29,6 +41,8 @@ y_i(\boldsymbol w^{\mathsf T}\boldsymbol x_i+b)>0.
 \end{equation}
 但式\eqref{eq:svm-correct}只保证分类方向正确，没有量化样本到边界有多远。
 
+判别函数还具有明确的方向含义。对于任意向量 $\boldsymbol v$，若 $\boldsymbol w^{\mathsf T}\boldsymbol v=0$，沿 $\boldsymbol v$ 平移不会改变得分；沿 $\boldsymbol w$ 的正方向移动则会增大得分。因而分类器真正用于区分类别的是输入在法向量方向上的投影。对于标准化后的特征，法向量的每个分量刻画相应坐标对得分的影响，但它不直接等于该特征的因果作用。具有强相关性的特征也可能使单个系数难以单独解释。
+
 \subsection{点到超平面的距离}
 
 点到超平面的距离由样本在法向量方向上的正交投影确定。由于超平面的位置与参数的正比例缩放无关，距离必须对法向量长度进行归一化。设超平面由式\eqref{eq:svm-hyperplane}给出，则样本 $\boldsymbol x_i$ 到该超平面的欧氏距离为
@@ -36,6 +50,8 @@ y_i(\boldsymbol w^{\mathsf T}\boldsymbol x_i+b)>0.
 d_i=\frac{|\boldsymbol w^{\mathsf T}\boldsymbol x_i+b|}{\|\boldsymbol w\|_2}.
 \end{equation}
 该距离不包含分类方向，若结合样本标签便可得到带符号的几何间隔。
+
+设 $\boldsymbol x_i$ 不在超平面上，其正交投影可以表示为 $\boldsymbol x_i-f(\boldsymbol x_i)\boldsymbol w/\|\boldsymbol w\|_2^2$。这个投影点满足超平面方程，且连线与法向量平行。式\eqref{eq:svm-point-distance}因而描述的是最短欧氏距离，而不是沿某个特征坐标轴测得的距离。若特征采用不同计量单位，应首先明确距离所依据的尺度，否则数值较大的特征可能在几何比较中占据不合理的优势。
 
 \subsection{函数间隔与几何间隔}
 
@@ -52,7 +68,7 @@ d_i=\frac{|\boldsymbol w^{\mathsf T}\boldsymbol x_i+b|}{\|\boldsymbol w\|_2}.
 \end{equation}
 当样本正确分类时，几何间隔是正数，等于点到超平面的距离。
 
-几何间隔之所以需要除以 $\|\boldsymbol w\|_2$？如果把模型参数同时放大两倍，
+几何间隔需要除以 $\|\boldsymbol w\|_2$，原因在于判别函数的数值尺度不是几何尺度。如果把模型参数同时放大两倍，
 \[
 (\boldsymbol w,b)\longmapsto(2\boldsymbol w,2b),
 \]
@@ -64,6 +80,8 @@ d_i=\frac{|\boldsymbol w^{\mathsf T}\boldsymbol x_i+b|}{\|\boldsymbol w\|_2}.
 {\|\boldsymbol w\|_2}.
 \]
 因此真正反映空间距离的是\textbf{几何间隔}，不是没有归一化的函数间隔。
+
+几何间隔也可以解释为线性分类器抵抗输入扰动的局部能力。若样本原本分类正确且输入变化为 $\boldsymbol\Delta$，由 Cauchy--Schwarz 不等式，得分变化的绝对值不超过 $\|\boldsymbol w\|_2\|\boldsymbol\Delta\|_2$。因此，只要 $\|\boldsymbol\Delta\|_2<\gamma_i$，样本的预测符号便不会改变。这是固定模型下针对欧氏范数扰动的局部结论，并不意味着训练完成后的模型可以抵抗任意分布漂移、标签噪声或模型参数变化。
 
 \subsection{从最大间隔到二次规划}
 
@@ -96,6 +114,8 @@ y_i(\boldsymbol w^{\mathsf T}\boldsymbol x_i+b)\geq1,
 \]
 目标函数是凸二次函数，约束是线性不等式，所以式\eqref{eq:svm-primal}是一个\textbf{凸二次规划}问题\cite{liu2020}。线性可分保证存在可行解，凸性确保任一局部最小点也是全局最小点；这里的“全局最优”指训练优化目标，并不保证所有未见数据上的误差最小。
 
+式\eqref{eq:svm-primal}包含目标与约束两种不同的作用。约束规定每个样本必须位于自己类别的间隔边界之外或边界上；目标函数则在所有满足约束的参数中选择范数最小者。若只最小化权重范数而没有这些约束，零向量就是平凡解，无法承担分类任务。偏置 $b$ 不进入范数惩罚，是因为平移分类面本身不改变两条平行间隔边界之间的距离。目标的凸性保证优化意义上的全局最优，而不保证训练数据之外的统计风险最小；这是优化理论与统计学习理论之间必须保留的区别。
+
 \subsection{支持向量与两侧间隔宽度}
 
 支持向量在几何上限制间隔带继续扩张。分类面可以尝试平移或旋转，直到某些训练样本限制其进一步改善。间隔之外的样本不直接限制当前最优位置，但仍属于训练数据；对偶模型中的互补松弛条件进一步说明了这种几何结构与支持向量稀疏表示之间的关系。
@@ -120,9 +140,9 @@ y_i(\boldsymbol w^{\mathsf T}\boldsymbol x_i+b)=1
 \subsection{最大间隔分类的几何示意}
 
 对于线性可分数据，最大间隔分类器在保持正确分类的同时最大化距离最近训练样本的几何间隔。下图给出二维样本、分类超平面及两侧间隔边界之间的关系。
-\begin{figure}[htbp]
+\begin{figure}[!htbp]
 \centering
-\begin{tikzpicture}[x=1.12cm,y=.82cm,>=stealth,font=\small]
+\begin{tikzpicture}[x=1.12cm,y=.70cm,>=stealth,font=\small]
 \fill[accent!7] (-5,-3) rectangle (0,3);
 \fill[red!8] (0,-3) rectangle (5,3);
 \fill[white,opacity=.72] (-2,-3) rectangle (2,3);
@@ -160,6 +180,8 @@ y_i(\boldsymbol w^{\mathsf T}\boldsymbol x_i+b)=1
 
 构造数据示意图仅用于说明最大间隔的几何意义。实际泛化能力仍受数据分布、特征缩放、噪声、正则化及测试设计影响。
 
+硬间隔对靠近边界的异常点尤其敏感：一个新加入的样本如果位于原最优间隔内部，就可能迫使分类面发生移动或旋转；如果新样本造成两类凸包相交，硬间隔甚至不再存在可行解。相反，远离当前边界且满足原约束的观测不一定改变最优解。这个性质使支持向量成为解释模型的重要对象，但也提醒我们在有测量误差、错误标签和类别重叠的实际数据中，不应把完全分开训练集作为绝对要求。
+
 \subsection{硬间隔部分小结}
 
 硬间隔 SVM 的推导链条是：\textbf{正确分类条件 $\rightarrow$ 点到超平面距离 $\rightarrow$ 几何间隔 $\rightarrow$ 函数间隔规范化 $\rightarrow$ 凸二次规划}。支持向量是恰好落在规范化间隔边界上的样本，它们直观地解释了哪些训练点对最大间隔分类边界具有关键作用。
@@ -172,10 +194,10 @@ y_i(\boldsymbol w^{\mathsf T}\boldsymbol x_i+b)=1
 
 图\ref{fig:svm-max-margin}说明同一组线性可分样本可以存在多条可行分割直线。尽管这些直线具有相同的训练分类正确率，它们的最小几何间隔仍可能不同。最大间隔原则提供了进一步选择分类边界的准则。
 
-相关几何结构或函数性质见图\ref{fig:svm-boundary-family}。
-\begin{figure}[htbp]\centering
+图\ref{fig:svm-boundary-family}固定分类面的方向，只改变竖直边界的位置 $t$。在 $-2<t<2$ 时，所有样本均被正确分类，但最近负类点和最近正类点距边界分别为 $2+t$ 与 $2-t$。最小间隔是 $\gamma(t)=2-|t|$，因此只有位于中间的边界在这一族中达到最大间隔。右图的折线反映的是最薄弱样本随边界移动而发生切换的过程，而非准确率随位置变化。
+\begin{figure}[!htbp]\centering
 \begin{tikzpicture}
-\begin{axis}[width=.48\textwidth,height=5.5cm,xmin=-5,xmax=5,ymin=-3,ymax=3,
+\begin{axis}[width=.45\textwidth,height=4.35cm,xmin=-5,xmax=5,ymin=-3,ymax=3,
 xlabel={$x_1$},ylabel={$x_2$},title={不同的可行分割直线},axis lines=middle,
 grid=major,grid style={draw=gray!15},xtick={-4,-2,0,2,4}]
 \addplot[only marks,mark=*,color=accent] coordinates {(-2,0) (-3,-2) (-4,2)};
@@ -188,7 +210,7 @@ grid=major,grid style={draw=gray!15},xtick={-4,-2,0,2,4}]
 \end{axis}
 \end{tikzpicture}\hfill
 \begin{tikzpicture}
-\begin{axis}[width=.48\textwidth,height=5.5cm,xmin=-2.3,xmax=2.3,ymin=0,ymax=2.4,
+\begin{axis}[width=.45\textwidth,height=4.35cm,xmin=-2.3,xmax=2.3,ymin=0,ymax=2.4,
 xlabel={$t$},ylabel={$\gamma(t)$},title={最小几何间隔},grid=major,grid style={draw=gray!15}]
 \addplot[accent,very thick] coordinates {(-2,0) (0,2) (2,0)};
 \addplot[only marks,mark=*,red!65!black] coordinates {(0,2)};
@@ -203,10 +225,10 @@ xlabel={$t$},ylabel={$\gamma(t)$},title={最小几何间隔},grid=major,grid sty
 
 硬间隔 SVM 的约束定义凸可行域，目标函数的等高线对应权重向量的等范数集合。在固定偏置的截面中，可以将优化过程理解为寻找与可行域相交的最小范数等高线。
 
-相关几何结构或函数性质见图\ref{fig:svm-parameter-space}。
-\begin{figure}[htbp]\centering
+图\ref{fig:svm-parameter-space}把观察对象从样本空间转移到参数空间。每个训练样本定义一个关于权重的线性约束，所有半空间的交集构成可行域。目标函数的等高线为同心圆；从原点逐渐扩大圆的半径，首次接触可行域的位置就是该截面的最小范数解。绿色区域不是样本所属的类别区域，而是满足训练约束的权重集合。图中固定 $b=0$，属于完整参数空间的一个截面；一般问题仍需联合优化权重和偏置。
+\begin{figure}[!htbp]\centering
 \begin{tikzpicture}
-\begin{axis}[width=.72\textwidth,height=7cm,axis equal image,
+\begin{axis}[width=.57\textwidth,height=5.0cm,axis equal image,
 xmin=-.65,xmax=1.55,ymin=-1.35,ymax=1.35,
 xlabel={$w_1$},ylabel={$w_2$},axis lines=middle,grid=major,grid style={draw=gray!15}]
 \addplot[draw=none,fill=green!45!white,fill opacity=.27] coordinates
@@ -242,6 +264,8 @@ A=\begin{pmatrix}YX&\boldsymbol y\end{pmatrix},
 \]
 
 
+标准 QP 形式还说明了该问题可以直接交由凸二次规划求解器处理。矩阵 $P$ 为半正定而非必然正定，因为偏置项对应的二次系数为零。求解时需要同时检查原始约束残差与最优性条件，不能仅凭目标函数停止下降判断成功。原始问题的变量数为 $d+1$，而后续对偶问题有 $n$ 个变量；当样本数远大于特征数时，直接优化线性原始模型可能更有效，当核函数用于表达复杂非线性结构时，对偶形式则提供了自然入口。
+
 \subsection{拉格朗日对偶与支持向量表示}
 
 \subsubsection{从不等式约束到拉格朗日函数}
@@ -275,6 +299,8 @@ $\max_{\boldsymbol\alpha\geq0}q(\boldsymbol\alpha)$。
 \end{equation}
 矩阵 $Q=YXX^{\mathsf T}Y$ 半正定，因此对偶问题仍是凸优化问题（最大化凹目标）。当训练数据线性可分时，原始问题存在严格可行点，满足 Slater 条件，强对偶成立。对偶表示的重要意义在于数据只通过样本之间的内积出现，这为支持向量的稀疏表示与核方法奠定基础。
 
+原始形式直接在参数空间中寻找分类面；对偶形式则通过各训练约束的乘子重新表达这个搜索过程。每个乘子都与一个样本对应，乘子非负意味着原始可行性给出的下界具有正确方向。对于任意对偶可行点，对偶目标是原始最优值的下界；当强对偶成立时，原始和对偶最优目标值相等。实际计算中，两者的差值可作为优化精度的一个诊断量。这里的对偶是同一优化问题的另一种表示，并非另一个独立训练的分类模型，也不意味着对偶变量越多越好。
+
 \subsubsection{KKT 条件及支持向量的稀疏性}
 
 原始问题与对偶问题的最优解满足以下条件：
@@ -303,10 +329,12 @@ b=y_k-\sum_i\alpha_i y_i\boldsymbol x_i^{\mathsf T}\boldsymbol x_k.
 \end{equation}
 数值实现时可以对多个这样的样本计算所得偏置取平均。
 
+KKT 条件的四部分分别检查驻点、对偶平衡、可行性和互补松弛。驻点条件决定最优法向量如何由样本组合得到；平衡条件来自未受惩罚的偏置；原始与对偶可行性要求解处于合法范围；互补松弛解释哪些约束真正参与最优表示。特别地，$\alpha_i=0$ 表示该样本未对当前对偶展开贡献权重，但不表示它在统计上无用或今后一定可以删去。训练数据、特征尺度或超参数变化后，支持向量集合都可能改变。
+
 \paragraph{对偶系数的图解。}
 回到图\ref{fig:svm-max-margin}的六个样本。最优对偶解可取两个最近点的乘子均为 $1/8$，其余乘子均为零。该解满足式\eqref{eq:svm-hard-kkt}的全部条件，恢复的权重正好是 $(1/2,0)^{\mathsf T}$。对偶变量不是样本的分类概率，而是用于构造最优法向量的约束乘子；非零乘子说明相应训练点进入了决策函数的展开。图\ref{fig:svm-dual-visual}把这一关系分为优化流程与具体样本权重两部分。
 
-\begin{figure}[htbp]\centering
+\begin{figure}[!htbp]\centering
 \begin{tikzpicture}[font=\small,>=stealth,
 stage/.style={draw=accent,fill=accent!7,rounded corners=2pt,align=center,minimum height=10mm,text width=2.65cm,inner sep=3pt}]
 \node[stage] (a) at (0,0){原始优化\\$\min \|\boldsymbol w\|^2/2$};
@@ -320,7 +348,7 @@ stage/.style={draw=accent,fill=accent!7,rounded corners=2pt,align=center,minimum
 
 \vspace{5pt}
 \begin{tikzpicture}
-\begin{axis}[width=.78\textwidth,height=4.9cm,ybar,bar width=15pt,
+\begin{axis}[width=.76\textwidth,height=3.65cm,ybar,bar width=15pt,
 xmin=.45,xmax=6.55,ymin=0,ymax=.155,xtick={1,2,3,4,5,6},
 xticklabels={{$(-4,2)$},{$(-3,-2)$},{$(-2,0)$},{$(2,0)$},{$(3,-2)$},{$(4,2)$}},
 xticklabel style={font=\scriptsize},ylabel={对偶乘子 $\alpha_i$},
@@ -333,6 +361,8 @@ nodes near coords,point meta=y,nodes near coords style={font=\scriptsize,/pgf/nu
 \label{fig:svm-dual-visual}
 \end{figure}
 非零乘子的稀疏性来自互补松弛条件，而不是在训练前人为删除样本。在其他数据集中，支持向量的数目可能明显增加；对于类别重叠的软间隔模型，违反间隔的样本也可能成为支持向量。
+
+柱状图还可以与法向量的方向相互验证：两个非零乘子所对应的样本标签相反，标签乘以坐标后都指向 $x_1$ 的正方向，因此它们对最优法向量的贡献相加而非抵消。另一方面，两个乘子带符号的和为零，恰好满足偏置的驻点条件。由此可以把抽象的对偶公式理解为受约束样本共同决定分类方向的数学表示。若实际训练中的支持向量比例较高，预测时所需的核函数计算也会相应增加，稀疏性并不是每一个 SVM 模型都能保证的性质。
 
 \subsection{软间隔 SVM：噪声、异常点与正则化}
 
@@ -355,7 +385,7 @@ y_i f(\boldsymbol x_i)\geq1-\xi_i,\qquad \xi_i\geq0.
 对于固定的 $\boldsymbol w,b$，因 $C>0$，最优松弛变量必为
 $\xi_i=\max\{0,1-y_if(\boldsymbol x_i)\}$。据此可解释样本状态：
 相关内容汇总于表\ref{tab:svm-slack-states}。
-\begin{table}[htbp]\centering
+\begin{table}[!htbp]\centering
 \caption{分类得分与松弛变量的关系}\label{tab:svm-slack-states}
 \begin{tabular}{lll}\toprule
 最优 $\xi_i$ & 函数间隔 $t_i=y_if(\boldsymbol x_i)$ & 样本状态\\\midrule
@@ -366,9 +396,9 @@ $>1$ & $t_i<0$ & 错误分类\\\bottomrule
 \end{tabular}
 \end{table}
 
-相关几何结构或函数性质见图\ref{fig:svm-slack}。
-\begin{figure}[htbp]\centering
-\begin{tikzpicture}[x=2.3cm,y=.65cm]
+图\ref{fig:svm-slack}的横轴是函数得分而非原始输入坐标，所有示例点的真实标签均为正类。横轴上 $f=1$ 右侧的点没有间隔违反；进入 $0<f<1$ 后，虽仍被正确分类却产生正损失；到达 $f=0$ 时，松弛量达到 $1$；越过分类面后，松弛量继续增加。对负类样本应使用带标签的得分 $t=yf$ 作同样的解释。这比单纯记录分类是否正确提供了更连续的误差信息。
+\begin{figure}[!htbp]\centering
+\begin{tikzpicture}[x=2.3cm,y=.49cm]
 \fill[accent!8] (-1,-.3) rectangle (1,5.4);
 \draw[dashed,accent] (-1,-.3)--(-1,5.4) node[above]{$f=-1$};
 \draw[very thick] (0,-.3)--(0,5.4) node[above]{$f=0$};
@@ -397,9 +427,9 @@ $>1$ & $t_i<0$ & 错误分类\\\bottomrule
 \]
 当 $t>1$ 时，样本已经充分满足间隔，继续增加得分不会降低损失；当 $t<1$ 时，损失以斜率 $-1$ 随间隔增加而降低。$t=1$ 处不可微，其次梯度集合为 $[-1,0]$。
 
-\begin{figure}[htbp]\centering
+\begin{figure}[!htbp]\centering
 \begin{tikzpicture}
-\begin{axis}[width=.78\textwidth,height=6cm,xmin=-3,xmax=3,ymin=0,ymax=4.2,
+\begin{axis}[width=.70\textwidth,height=4.5cm,xmin=-3,xmax=3,ymin=0,ymax=4.2,
 xlabel={$t=yf(\boldsymbol x)$},ylabel={损失},grid=major,grid style={draw=gray!15},legend pos=north east]
 \addplot[accent,very thick] coordinates {(-3,4) (1,0) (3,0)};
 \addlegendentry{合页损失}
@@ -425,14 +455,16 @@ xlabel={$t=yf(\boldsymbol x)$},ylabel={损失},grid=major,grid style={draw=gray!
 \]
 较大的 $C$ 更重视训练损失，较小的 $C$ 更重视正则化。$C$ 不是错误样本个数的上限，也不是越大越好。应在训练数据内部用交叉验证选择，测试集仅用于最终评价。
 
+图\ref{fig:svm-losses}展示了三类损失对同一函数间隔的反应。零一损失只在意类别是否正确，无法直接通过普通梯度刻画距离边界的变化；合页损失在间隔未达到 $1$ 时提供线性惩罚，达到要求后不再继续奖励更大的得分；对数损失即使在正确分类的一侧仍保留平滑的梯度，只是在大间隔时逐渐趋近零。因此，SVM 的支持向量稀疏性和逻辑回归的概率拟合机制具有不同的数学来源。合页损失的凸性便于寻找全局最优，但它并非概率模型的对数似然，不能据此把 SVM 的得分当作条件概率。
+
 \subsubsection{惩罚参数与模型权衡}
 
 惩罚参数 $C$ 控制间隔违反的代价与权重范数之间的权衡。对于同一训练集，较小的 $C$ 更强调正则化，通常容许更多间隔违反；较大的 $C$ 更强调降低总合页损失。这里的损失不仅包含错分点，还包含正确分类但落在间隔带内的点。因此 $C$ 既不是错误样本数量的上限，也不能单独决定测试误差。
 
 图\ref{fig:svm-c-tradeoff}使用同一组具有类别重叠的构造样本说明这种权衡。正类位于 $(2,\pm0.8)$ 和 $(-0.5,\pm0.8)$，负类位于 $(-2,\pm0.8)$ 和 $(0.5,\pm0.8)$。由样本对称性与目标凸性，可以取 $w_2=0,b=0$ 的最优解；在此截面最优权重为 $w_1=\min(6C,1/2)$。当 $C=0.05$ 时，$w_1=0.3$，单侧规范化间隔为 $10/3$；当 $C=0.5$ 时，$w_1=0.5$，单侧间隔为 $2$。两种模型在该对称例子中的决策面相同，间隔宽度和合页损失却不同，且错分样本仍然存在。这表明增大 $C$ 并不必然改变分类面的位置或消除所有错分。
 
-\begin{figure}[htbp]\centering
-\begin{tikzpicture}[font=\small,x=.78cm,y=.92cm]
+\begin{figure}[!htbp]\centering
+\begin{tikzpicture}[font=\small,x=.72cm,y=.80cm]
 \foreach \off/\m/\ttl in {0/3.333/$C=0.05$,9.2/2/$C=0.5$}{
 \begin{scope}[shift={(\off,0)}]
 \fill[accent!8] (-4,-1.65) rectangle (0,1.65);
@@ -463,6 +495,10 @@ xlabel={$t=yf(\boldsymbol x)$},ylabel={损失},grid=major,grid style={draw=gray!
 \end{figure}
 该例用于解释目标函数的性质，不用于选择普遍最优的 $C$。在实际任务中，仍需结合特征尺度和交叉验证确定惩罚参数。
 
+对照图中 $C=0.05$ 时的总规范化间隔约为 $6.67$，四个外侧样本的函数间隔为 $0.6$，而四个错分样本的函数间隔为 $-0.15$，总合页损失为 $6.2$。当 $C=0.5$ 时，外侧样本刚好达到间隔要求，错分样本的函数间隔变为 $-0.25$，总合页损失降为 $5$。这一变化说明训练损失可以下降，即使错分数量完全不变；与此同时，权重范数增大，规范化间隔缩小。该对称构造中两种最优分类面恰好重合，但在非对称数据中，法向量方向和偏置都可能变化。
+
+更一般地，在固定训练数据和损失定义、且两次均求得全局最优的条件下，增大 $C$ 不会增大最优解处的总合页损失，也不会减小相应的权重范数平方。这可由比较两个最优目标值的最优性不等式得到。这个单调关系只针对训练优化量，并不约束训练错分率或测试误差必须单调变化。因此，选择 $C$ 时需要同时观察训练损失、独立验证性能及模型对数据扰动的敏感程度。
+
 \subsubsection{软间隔对偶与三种乘子状态}
 
 软间隔模型的对偶形式与硬间隔模型相似。区别在于松弛变量的非负约束及线性惩罚共同限制了拉格朗日乘子的取值：其上界由惩罚参数 $C$ 决定。对原始变量取极小值后，得到
@@ -487,15 +523,17 @@ xlabel={$t=yf(\boldsymbol x)$},ylabel={损失},grid=major,grid style={draw=gray!
 \]
 注意第三种状态不一定表示错误分类，也可能恰好在间隔边界上。对于 $0<\alpha_i<C$ 的样本，可以直接用式\eqref{eq:svm-b-recover}计算 $b$；若不存在这样的自由支持向量，则应使用 KKT 不等式确定偏置的可行区间。
 
+软间隔对偶中的三个乘子状态比硬间隔更丰富。位于间隔外且严格满足约束的样本乘子为零；自由支持向量的乘子在零与 $C$ 之间，必须恰好位于规范化边界；达到上界的样本可能位于间隔内部甚至发生错分。需要注意，乘子达到上界并不等同于错分，因为函数间隔仍可能处于 $0$ 到 $1$ 之间。软间隔模型的最终判断来自判别函数的符号，乘子状态则主要用于解释优化过程和样本对边界的贡献。
+
 \subsection{数值求解：SMO 与次梯度方法}
 
 \subsubsection{SMO 的双变量更新机制}
 
 序列最小优化算法（Sequential Minimal Optimization，SMO）利用对偶变量必须满足 $\boldsymbol y^{\mathsf T}\boldsymbol\alpha=0$ 的特殊结构\cite[第7章]{lihang2019}。固定其他乘子，只调整一个变量通常会破坏平衡约束，因此算法每次联合选择两个变量，使 $y_i\alpha_i+y_j\alpha_j$ 保持不变，同时满足 $0\leq\alpha_i,\alpha_j\leq C$。由此可将双变量更新限制在一条有界线段上，并转化为易于求解的一维优化问题。
 
-相关几何结构或函数性质见图\ref{fig:svm-smo}。
-\begin{figure}[htbp]\centering
-\begin{tikzpicture}[x=4.2cm,y=4.2cm]
+图\ref{fig:svm-smo}用一个归一化盒约束展示 SMO 的双变量更新。若选取异类样本，平衡条件使两乘子的差保持不变；在图示差值为零的情况下，可行集合正好是一条对角线。算法只能沿这条线选择新点，而不能在整个正方形内自由移动。这一几何限制既保证对偶平衡，也把二维子问题化为一维优化；真实问题中的线段位置则取决于旧乘子与样本标签。
+\begin{figure}[!htbp]\centering
+\begin{tikzpicture}[x=3.1cm,y=3.1cm]
 \fill[accent!8] (0,0) rectangle (1,1);
 \draw[->] (0,0)--(1.2,0) node[right]{$\alpha_i$};
 \draw[->] (0,0)--(0,1.2) node[above]{$\alpha_j$};
@@ -514,9 +552,13 @@ xlabel={$t=yf(\boldsymbol x)$},ylabel={损失},grid=major,grid style={draw=gray!
 
 SMO 将每轮更新限制在满足平衡等式与盒约束的二维可行域内，进而得到一维二次优化问题。其目标曲率由两个样本在特征空间中的平方距离决定；若曲率为正，可以求出无约束极值并将其限制在可行区间内，若曲率为零，则比较可行区间端点。完成乘子更新后，根据自由支持向量的间隔条件调整偏置，并继续选择违反 KKT 条件的变量。该方法通过反复解决小规模子问题逼近整体对偶最优解，而无需直接求解完整的高维二次规划。停止条件应依据整体最优性残差与容差，而不是单次更新的大小。
 
+从数值优化角度看，SMO 是一种利用问题特殊结构的分解算法，而不是在完整对偶变量上直接执行无约束梯度下降。选择更新变量的规则应能够持续处理违反最优性条件的方向。对于每个子问题，即使已经精确求出最优更新，也不代表完整问题已经满足 KKT 条件；必须检查所有乘子的可行性及残差。对于核模型，可以按需计算核矩阵中的部分元素，以减少一次性存储完整矩阵的成本，但训练时间仍与样本规模、核函数和停止容差有关。
+
 \subsubsection{线性 SVM 的直接优化}
 
 线性 SVM 也可以直接最小化式\eqref{eq:svm-hinge-objective}。合页损失在间隔边界处不可微，因此可使用次梯度或坐标下降等优化方法。次梯度更新的方向由权重正则化及未充分满足间隔约束的样本共同决定；已经满足间隔的样本不再产生合页损失的梯度贡献。适当步长与相应的凸优化条件是收敛分析的基础。与核 SVM 的对偶分解相比，原始形式通常更适合大规模线性任务。
+
+在高维稀疏数据中，线性判别函数通常可以直接利用稀疏矩阵与向量运算，因此原始优化方法往往更具有计算优势。与之相比，核 SVM 需要计算样本间相似度，预测复杂度还取决于支持向量数。选择求解器时应同时考虑样本数、维数、稀疏性和是否需要非线性表达，而不只比较理论上的迭代形式。SQP、内点法以及其他约束优化算法所使用的 KKT 残差、二次规划子问题等概念，也与这里的凸优化理论具有直接联系，但标准 SVM 无需引入一般非凸优化问题的全部复杂机制。
 
 \subsection{核技巧：从线性超平面到非线性分类边界}
 
@@ -529,10 +571,10 @@ SMO 将每轮更新限制在满足平衡等式与盒约束的二维可行域内�
 内圈在三维空间的第三坐标为 $1$，外圈为 $4$，可用平面 $z=5/2$ 分离。映射回原始空间便得到圆形边界
 $x_1^2+x_2^2=5/2$。
 
-相关几何结构或函数性质见图\ref{fig:svm-feature-map}。
-\begin{figure}[htbp]\centering
+图\ref{fig:svm-feature-map}左侧的圆形边界无法表示成原始两个坐标的线性函数，右侧则利用第三个坐标记录样本的平方半径，使分类规则变为判断 $z$ 是否大于 $5/2$。从右图沿特征映射返回原始空间，水平面与映射曲面相交，便得到左图中的圆。所谓非线性分类并不意味着优化目标一定非凸：在固定且合法的特征映射下，SVM 仍可在映射后的空间进行凸优化。
+\begin{figure}[!htbp]\centering
 \begin{tikzpicture}
-\begin{axis}[width=.47\textwidth,height=5.8cm,axis equal image,xmin=-2.4,xmax=2.4,ymin=-2.4,ymax=2.4,
+\begin{axis}[width=.44\textwidth,height=4.5cm,axis equal image,xmin=-2.4,xmax=2.4,ymin=-2.4,ymax=2.4,
 xlabel={$x_1$},ylabel={$x_2$},axis lines=middle,grid=major,grid style={draw=gray!15}]
 \addplot[green!45!black,thick,dashed,domain=0:360,samples=100] ({sqrt(2.5)*cos(x)},{sqrt(2.5)*sin(x)});
 \addplot[only marks,mark=*,accent,mark size=3pt] coordinates {(1,0) (0,1) (-1,0) (0,-1)};
@@ -540,7 +582,7 @@ xlabel={$x_1$},ylabel={$x_2$},axis lines=middle,grid=major,grid style={draw=gray
 \end{axis}
 \end{tikzpicture}\hfill
 \begin{tikzpicture}
-\begin{axis}[width=.49\textwidth,height=6cm,view={125}{25},xmin=-2.2,xmax=2.2,ymin=-2.2,ymax=2.2,zmin=0,zmax=4.8,
+\begin{axis}[width=.46\textwidth,height=4.7cm,view={125}{25},xmin=-2.2,xmax=2.2,ymin=-2.2,ymax=2.2,zmin=0,zmax=4.8,
 xlabel={$x_1$},ylabel={$x_2$},zlabel={$z$},grid=major,grid style={draw=gray!15}]
 \addplot3[surf,shader=flat,opacity=.2,draw=none,fill=green!45!black,domain=-2.1:2.1,y domain=-2.1:2.1,samples=5] {2.5};
 \addplot3[only marks,mark=*,accent,mark size=3pt] coordinates {(1,0,1) (0,1,1) (-1,0,1) (0,-1,1)};
@@ -571,10 +613,10 @@ K_{\mathrm{RBF}}(\boldsymbol x,\boldsymbol z)&=\exp(-\gamma\|\boldsymbol x-\bold
 \end{align*}
 其中多项式核可取 $\gamma>0,r\geq0,p$ 为正整数，高斯核取 $\gamma>0$。对于高斯核，若两点相距 $s$，相似度为 $\exp(-\gamma s^2)$；$\gamma$ 越大，相似度随距离衰减越快，分类边界可能更加局部化。它与前文表示几何间隔的 $\gamma$ 是不同用途的参数。
 
-相关几何结构或函数性质见图\ref{fig:svm-rbf-width}。
-\begin{figure}[htbp]\centering
+图\ref{fig:svm-rbf-width}中三条曲线在距离为零时都取值 $1$，说明样本与自身的高斯核相似度相同；随着距离增加，相似度逐渐衰减。当参数 $\gamma$ 较小时，距离较远的样本仍有较强联系，核模型趋于更加平滑的空间响应；参数较大时，单个样本的影响范围更局部。在标准化特征空间中，核值降到 $e^{-1}$ 的距离为 $1/\sqrt{\gamma}$，可以据此理解核参数对应的相似度尺度。核值不是类别概率，也不直接表示特征之间的相关系数。
+\begin{figure}[!htbp]\centering
 \begin{tikzpicture}
-\begin{axis}[width=.76\textwidth,height=5.7cm,xmin=0,xmax=4,ymin=0,ymax=1.05,
+\begin{axis}[width=.69\textwidth,height=4.3cm,xmin=0,xmax=4,ymin=0,ymax=1.05,
 xlabel={距离 $s=\|\boldsymbol x-\boldsymbol z\|$},ylabel={$K_{\mathrm{RBF}}$},grid=major,grid style={draw=gray!15},legend pos=north east]
 \addplot[accent,very thick,domain=0:4,samples=100]{exp(-.2*x^2)};
 \addlegendentry{$\gamma=0.2$}
@@ -587,6 +629,8 @@ xlabel={距离 $s=\|\boldsymbol x-\boldsymbol z\|$},ylabel={$K_{\mathrm{RBF}}$},
 \caption{不同高斯核参数下相似度随距离的精确变化。}
 \label{fig:svm-rbf-width}
 \end{figure}
+
+核函数与惩罚参数需要联合选择。高斯核参数很大且 $C$ 较高时，模型可能倾向于拟合局部训练结构，甚至把随机噪声当成稳定规律；核参数过小则可能难以表达实际的非线性边界。这些是常见趋势，而不是对所有数据集均成立的确定结论。实际研究可以在对数尺度上构造参数网格，在训练数据内部进行交叉验证，并将标准化及其他预处理纳入每一折。若软件使用核尺度而不是指数系数，应核对具体函数对距离的定义以及缩放约定，不能直接把不同接口中的数值视为同一个参数。
 
 \subsubsection{核 SVM 的对偶优化模型}
 
@@ -606,12 +650,14 @@ K(\boldsymbol x_i,\boldsymbol x)+b\right).
 偏置可用自由支持向量 $k$ 的等式
 $b=y_k-\sum_i\alpha_i y_iK(\boldsymbol x_i,\boldsymbol x_k)$ 恢复。如果没有自由支持向量，按 KKT 不等式确定偏置。对于稠密核矩阵，直接保存全部元素需要 $O(n^2)$ 空间，因此核技巧并不意味着所有大样本问题都能高效解决。
 
+核决策函数是若干以支持向量为中心的相似度项与偏置的加权组合。对于高斯核，每项描述新输入与对应支持向量之间的距离关系；不同类别的带符号系数相互竞争，最终得分为零的集合构成分类边界。模型在特征空间具有线性表示，却能在输入空间产生弯曲、闭合或多个不连通的区域。这也解释了为什么一张二维切片只能反映给定其他特征取值时的局部结构，而不能完整揭示高维核模型的全部决策面。
+
 \subsubsection{非线性决策区域的图解}
 
 核函数不仅能够将样本映射为线性可分的表示，还能使原始输入空间中的决策边界具有非线性形状。考虑四个点 $(\pm1,\pm1)$，令标签 $y=\operatorname{sign}(x_1x_2)$。这是典型的异或型分类结构：两类样本在原始平面中交替分布，任何单条直线都无法将其完全分开。采用二次齐次多项式核 $K(\boldsymbol x,\boldsymbol z)=(\boldsymbol x^{\mathsf T}\boldsymbol z)^2$，当 $C\geq1/8$ 时，可取四个乘子均为 $1/8$，偏置为零。这组参数满足对偶可行性和 KKT 条件，得到精确的核决策函数 $f(\boldsymbol x)=x_1x_2$。原空间中的边界由两条坐标轴组成，而在特征空间中仍可写成关于映射特征的线性超平面。
 
-\begin{figure}[htbp]\centering
-\begin{tikzpicture}[x=1.1cm,y=1.1cm,font=\small,>=stealth]
+\begin{figure}[!htbp]\centering
+\begin{tikzpicture}[x=.98cm,y=.98cm,font=\small,>=stealth]
 \fill[accent!11] (-2,0) rectangle (0,2);
 \fill[accent!11] (0,-2) rectangle (2,0);
 \fill[red!12] (0,0) rectangle (2,2);
@@ -647,12 +693,14 @@ $b=y_k-\sum_i\alpha_i y_iK(\boldsymbol x_i,\boldsymbol x_k)$ 恢复。如果没�
 
 这一实例与前文同心圆的显式映射相互补充：前者说明核 SVM 的对偶表示能够真正产生非线性决策区域，后者展示提高表示维数如何改变可分性。核函数必须保证 Gram 矩阵半正定，但不意味着任意一种核都能适合任意分类问题。
 
+异或例子的四个训练样本都成为支持向量，表明核方法不保证支持向量数总是少于全部样本数。左图中正类位于第一、第三象限，负类位于第二、第四象限，故任何单条直线都不能同时正确分离这四个点。映射后决定类别的第二分量取 $\sqrt2$ 或 $-\sqrt2$，两个类别在该方向形成分离的集合。这里采用的是二次多项式核，与前一例只用于说明几何结构的三维平方半径映射不同，不应将两者混为同一个核函数。
+
 \subsection{支持向量机与逻辑回归的比较}
 
 线性 SVM 与逻辑回归可共享得分函数 $f(\boldsymbol x)=\boldsymbol w^{\mathsf T}\boldsymbol x+b$，但前者使用合页损失与间隔正则化，后者使用对数损失 $\ln(1+\exp(-yf(\boldsymbol x)))$，通常可从 Bernoulli 条件概率模型的最大似然出发推导。两种损失的图形对照见图\ref{fig:svm-losses}。逻辑回归的预测可直接解释为模型估计的条件概率；标准 SVM 的得分不是概率，如需概率输出应另行校准。
 
-相关内容汇总于表\ref{tab:logistic-svm}。
-\begin{table}[htbp]\centering
+两种模型的分类阈值都可以建立在判别得分上，但输出的统计解释不同。逻辑回归在模型设定合理时可将 Sigmoid 变换后的结果解释为条件概率估计；标准 SVM 首先输出的是间隔相关的判别得分。需要预测概率的任务可以为 SVM 另行建立概率校准模型，例如在独立校准数据上拟合 Sigmoid 或等距回归映射；不能使用最终测试集同时完成校准和性能评价。对于研究因素与响应之间关联的任务，逻辑回归的系数及优势比更易形成参数解释；对于高维分类或非线性边界任务，SVM 则提供不同的建模选择。表\ref{tab:logistic-svm}概括这些区别。
+\begin{table}[!htbp]\centering
 \caption{逻辑回归与 SVM 的性质比较}\label{tab:logistic-svm}
 \begin{tabularx}{\textwidth}{lXX}\toprule
 比较项&逻辑回归&支持向量机\\\midrule
@@ -683,9 +731,9 @@ $b=y_k-\sum_i\alpha_i y_iK(\boldsymbol x_i,\boldsymbol x_k)$ 恢复。如果没�
 \end{equation}
 平衡准确率对每个真实类别赋予相同权重，适合在类别数量不均衡时辅助解释总体准确率。图\ref{fig:svm-confusion-illustration}采用人为构造的混淆矩阵演示这一诊断方法，并非某次 SVM 训练的实测结果。
 
-\begin{figure}[htbp]\centering
+\begin{figure}[!htbp]\centering
 \begin{minipage}{.47\linewidth}\centering
-\begin{tikzpicture}[x=1.28cm,y=1.28cm,font=\small]
+\begin{tikzpicture}[x=1.05cm,y=1.05cm,font=\small]
 \foreach \i/\j/\v in {0/0/34,1/0/4,2/0/2,0/1/7,1/1/11,2/1/2,0/2/4,1/2/4,2/2/2}{
 \pgfmathtruncatemacro{\shade}{12+2.25*\v}
 \fill[accent!\shade] (\i,-\j) rectangle (\i+1,-\j-1);
@@ -705,7 +753,7 @@ $b=y_k-\sum_i\alpha_i y_iK(\boldsymbol x_i,\boldsymbol x_k)$ 恢复。如果没�
 \end{minipage}\hfill
 \begin{minipage}{.50\linewidth}\centering
 \begin{tikzpicture}
-\begin{axis}[width=.96\linewidth,height=5.1cm,ybar,bar width=13pt,
+\begin{axis}[width=.92\linewidth,height=4.4cm,ybar,bar width=13pt,
 xmin=.45,xmax=3.55,ymin=0,ymax=1.12,xtick={1,2,3},xticklabels={A,B,C},
 ytick={0,.25,.5,.75,1},ylabel={召回率},title={(b) 类别召回率},
 grid=major,grid style={draw=gray!15},nodes near coords,
@@ -720,17 +768,23 @@ nodes near coords style={font=\scriptsize,/pgf/number format/fixed,/pgf/number f
 
 图中 A 类的召回率为 $85\%$，而少数类 C 的召回率只有 $20\%$。尽管总体准确率为 $47/70\approx67.14\%$，平衡准确率仅为 $(0.85+0.55+0.20)/3\approx53.33\%$。仅报告总体准确率容易掩盖少数类的识别困难。因此，实际研究除了提供决策区域与总体指标外，还应同时展示混淆矩阵、类别召回率以及与数据依赖结构相匹配的验证方案。
 
+在实际研究中，若要比较若干核函数或正则化参数，应先明确评价的统计目标。外层验证折仅估计泛化性能，内层验证折用于选择参数；对于存在重复测量的数据，同一组的记录不能同时进入训练和验证折。若研究对象是未见日期或未见个体，划分方案应对应这种外推目标，而非简单随机打散全部记录。最终报告除了总体准确率外，还可提供类别召回率、混淆矩阵，以及适当的独立样本或分组不确定性分析。这样才能把可视化中的分类边界与真正的独立预测能力区分开来。
+
 \subsection{MATLAB 数值拟合与独立测试图解}
 
 为了说明核函数与数据结构的关系，构造二维径向分类数据：负类和正类的半径分别集中于 $0.75$ 和 $1.65$ 附近，并在坐标方向加入标准差为 $0.16$ 的高斯噪声。每类分别生成 $60$ 个训练样本和 $100$ 个独立测试样本，随机种子固定为 $20261130$。使用 MATLAB 的 \texttt{fitcsvm} 在同一训练集上拟合线性核与高斯核模型，标准化参数仅由训练集估计。两者均取 $C=1$，高斯核尺度设为 $0.8$；超参数预先固定，不根据测试表现选择。
 
 \IfFileExists{figures/svm/matlab_svm_diagnostics.pdf}{%
-\begin{figure}[htbp]\centering
-\includegraphics[width=\linewidth]{figures/svm/matlab_svm_diagnostics.pdf}
+\begin{figure}[!htbp]\centering
+\includegraphics[width=.78\linewidth,height=.40\textheight,keepaspectratio]{figures/svm/matlab_svm_diagnostics.pdf}
 \caption{MATLAB 实际拟合的线性与高斯核支持向量机。上排展示训练样本、支持向量和决策区域，下排展示独立测试集混淆矩阵与准确率。}
 \label{fig:svm-matlab-diagnostics}
 \end{figure}
-图\ref{fig:svm-matlab-diagnostics}将训练几何结构与独立测试结果并列展示。%
+图\ref{fig:svm-matlab-diagnostics}将训练几何结构与独立测试结果并列展示。阅读上排时，背景颜色表示模型预测的类别，黑色曲线为得分零点，圆环标出参与决策函数的支持向量。它们来自训练集，不应被当作独立测试观测。阅读下排时，每行表示真实类别，每列表示预测类别；主对角线是正确分类数，非对角线则区分两类错分的方向。
+
+在已归档的 MATLAB R2026b Update 1 构造实验中，线性模型的支持向量数为 $119$，负类与正类分别正确分类 $71$ 和 $48$ 个测试样本，总体准确率为 $59.5\%$；高斯核模型的支持向量数为 $36$，两类分别正确分类 $98$ 和 $97$ 个样本，总体准确率为 $97.5\%$。由于测试集中两类数量相同，这一实验的总体准确率与平衡准确率一致。核模型减少了错分，也减少了参与决策函数的训练样本数；这两个变化是本次固定数据与超参数下的观测结果，而不是非线性核必然更稀疏的理论保证。
+
+这次对照尤其说明训练几何与泛化诊断的必要性：线性模型受到单一超平面的表达限制，不能自然地将内圈和外圈同时分离；高斯核则能通过相似度的局部组合形成近似闭合的边界。两种模型共用训练与测试样本、标准化策略和预先设定的 $C$，因此可以在这一特定构造实验内比较。若希望推广到其他数据生成机制，还需要重复独立实验或采用适当的重抽样评价。数值记录见随构建保存的 \texttt{matlab\_svm\_metrics.csv}；后续更换随机种子、版本或超参数时应重新核对结果。%
 }{%
 本地尚未生成数值图时，可运行 \texttt{code/matlab/run\_all\_figures.m} 后重新编译。%
 }
@@ -749,3 +803,10 @@ nodes near coords style={font=\scriptsize,/pgf/number format/fixed,/pgf/number f
 \end{gathered}
 \]
 算法选择取决于数据规模、特征维数和非线性结构。线性 SVM 通常适合高维稀疏特征，核 SVM 可以描述更复杂的分类边界，但其计算与存储成本可能随样本规模显著增加。无论使用哪种求解方法，均应在相应模型假设下考察优化可行性、泛化性能与应用条件，而不只关注训练准确率。
+
+具体应用时，可以先以标准化后的线性 SVM 作为基准，观察独立验证表现及类别错分结构；若线性模型存在明显的表达不足，再考虑多项式核或高斯核，并在训练数据内联合选择参数。若数据包含相关观测，则应先确定独立抽样单位和分组验证方案。若研究目标要求条件概率或参数效应解释，还应考虑逻辑回归、概率校准或其他统计模型，而不是仅凭分类准确率选择方法。
+
+从理论上看，硬间隔提供了最清晰的几何基础，软间隔将该基础推广到允许噪声和重叠的样本，核技巧则扩展了判别函数的表达能力。拉格朗日对偶和 KKT 条件贯穿这些模型，解释约束、支持向量和优化精度之间的关系。支持向量机的核心不是记住某一个求解公式，而是理解几何表示、正则化经验风险和独立统计评价之间如何相互联系：前两者决定训练问题的结构，最后一项决定模型在目标应用中的实际可靠性。
+
+\clearpage
+\endgroup
