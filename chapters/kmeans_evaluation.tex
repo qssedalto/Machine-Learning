@@ -20,6 +20,18 @@
 \end{figure}
 
 
+对一维数据，若 $s^2$ 为分母 $n-1$ 的样本方差，则 $\mathrm{TSS}=(n-1)s^2$。例如课程中的 $D=\{0,2,8,10\}$ 分为 $\{0,2\}$ 与 $\{8,10\}$，总体均值为 $5$，两簇均值为 $1,9$，有 $\mathrm{TSS}=68$、$\mathrm{WCSS}=4$、$\mathrm{BCSS}=64$。定义描述性解释比例（$\mathrm{TSS}>0$）
+\[
+R_{\mathrm{cluster}}^2=\frac{\mathrm{BCSS}}{\mathrm{TSS}}
+=1-\frac{\mathrm{WCSS}}{\mathrm{TSS}}.
+\]
+本例的解释比例为 $64/68\approx94.12\%$，其形式类似回归决定系数，但并非预测能力指标。图\ref{fig:14-four-points}展示数据位置与平方和分解。
+\begin{figure}[!htbp]\centering
+\includegraphics[width=.96\linewidth,height=.37\textheight,keepaspectratio]{figures/chapters/14_four_points.pdf}
+\caption{四个一维样本的中心位置与平方和分解。}\label{fig:14-four-points}
+\end{figure}
+
+
 \subsection{初始化与局部最优}
 随机初始中心可能集中于同一区域。K-means++ 先随机选择一个中心，然后按样本到已选中心集合的最小平方距离分配选择概率：
 \[
@@ -33,20 +45,45 @@ D_i=\min_{\boldsymbol\mu\in M}\|\boldsymbol x_i-\boldsymbol\mu\|_2.
 \end{figure}
 
 
-\subsection{肘部法与轮廓系数}
-理论最优簇内平方和 $J^*(K)$ 随 $K$ 增加单调不增，$J^*(n)=0$；实际运行值受初始化影响。肘部法寻找误差下降开始变缓的位置，但没有统一的最优肘点定义。
-
-轮廓系数从样本局部几何出发。令 $a(i)$ 为样本到同簇其他点的平均距离，$b(i)$ 为到其他各簇的平均距离中的最小值，则
-\begin{equation}\label{eq:kmeans-silhouette}
-s(i)=\frac{b(i)-a(i)}{\max(a(i),b(i))},\qquad -1\leq s(i)\leq1.
-\end{equation}
-单样本簇或分母为零时可约定为零。平均轮廓系数较高表示当前距离下分离较好，并非真实标签的准确率。图\ref{fig:14-selection}对同一数据计算多个 $K$ 的 WCSS 与平均轮廓系数，两个指标联合提供选择依据。
+对于样本位置 $0,1,2,7,8,9$，图\ref{fig:14-plus-prob}比较首个中心分别位于 $0,2,8$ 时的第二中心抽样概率。距离较远的点拥有更高概率，但并非必然选中最远点。初始化只改变起始中心，不改变后续交替优化的目标。
 \begin{figure}[!htbp]\centering
-\includegraphics[width=.96\linewidth,height=.37\textheight,keepaspectratio]{figures/chapters/14_selection.pdf}
-\caption{同一构造样本上的肘部曲线与平均轮廓系数。}\label{fig:14-selection}
+\includegraphics[width=.96\linewidth,height=.37\textheight,keepaspectratio]{figures/chapters/14_plus_prob.pdf}
+\caption{不同首个中心下 K-means++ 的距离平方抽样概率。}\label{fig:14-plus-prob}
 \end{figure}
 
 
+\subsection{肘部法与轮廓系数}
+理论最优簇内平方和 $J^*(K)$ 随 $K$ 增加单调不增，$J^*(n)=0$；实际运行值受初始化影响。肘部法寻找误差下降开始变缓的位置，但没有统一的最优肘点定义。
+
+轮廓系数从样本局部几何出发。若 $i\in C_k$、$n_k>1$，则
+\[
+a(i)=\frac{1}{n_k-1}\sum_{\substack{j\in C_k\\j\ne i}}d(\boldsymbol x_i,\boldsymbol x_j),\qquad
+b(i)=\min_{\ell\ne k}\frac{1}{n_\ell}\sum_{j\in C_\ell}d(\boldsymbol x_i,\boldsymbol x_j).
+\]
+$b(i)$ 不是最近簇中心的距离，也不是到最近其他样本的距离，而是最小的簇间平均距离。因此
+\begin{equation}\label{eq:kmeans-silhouette}
+s(i)=\frac{b(i)-a(i)}{\max(a(i),b(i))},\qquad -1\leq s(i)\leq1.
+\end{equation}
+单样本簇或分母为零时可约定为零。平均轮廓系数较高表示当前距离下分离较好，并非真实标签的准确率。接近 $1$ 表示样本相对紧密且分离较好，接近 $0$ 表示处于簇间交界附近，负值提示样本可能更接近其他簇。图\ref{fig:14-silhouette-geometry}对三个构造簇中的一个样本展示其实际距离关系。
+\begin{figure}[!htbp]\centering
+\includegraphics[width=.82\linewidth,height=.32\textheight,keepaspectratio]{figures/chapters/14_silhouette_geometry.pdf}
+\caption{样本到同簇及其他各簇的平均距离与轮廓系数。}\label{fig:14-silhouette-geometry}
+\end{figure}
+
+
+图\ref{fig:14-selection}对另一个含三个构造群体的 300 样本数据集（中心 $(-4,-1),(0,4),(4,-1)$，各方向标准差 $0.85$）计算 $K=1,\ldots,7$ 的 WCSS，并对 $K\geq2$ 计算平均轮廓系数及 CH 指数。这里采用固定随机种子的独立构造实验，不将课程中另一计算环境的数值直接当成本图的实测值。
+\begin{figure}[!htbp]\centering
+\includegraphics[width=.96\linewidth,height=.37\textheight,keepaspectratio]{figures/chapters/14_selection.pdf}
+\caption{同一组 300 个构造样本上的肘部曲线、平均轮廓系数与 CH 指数。}\label{fig:14-selection}
+\end{figure}
+
+
+\subsection{其他内部评价指标}
+Calinski--Harabasz 指数（CH）在 $1<K<n$ 且 $\mathrm{WCSS}>0$ 时定义为
+\begin{equation}\label{eq:cluster-ch}
+\mathrm{CH}(K)=\frac{\mathrm{BCSS}/(K-1)}{\mathrm{WCSS}/(n-K)}.
+\end{equation}
+它在形式上类似方差分析的 $F$ 统计量，但作为数据驱动聚类的内部指标，不能直接使用普通 $F$ 检验的分布。Davies--Bouldin 指数则比较各簇的内部离散程度与中心间距离，通常越小越好。不同指标可能给出不同的簇数建议，应结合实际结构判断。
 \subsection{几何结构与特征尺度的局限}
 图\ref{fig:14-shapes}比较同样的最近中心规则在紧密簇和同心圆上的结果。同心圆的真实生成结构不是凸区域，普通 K-means 可能倾向于按方向切分，而不能恢复内外环。异常值也会因平方距离影响中心。对于不同计量单位的特征，可考虑 $z_{ij}=(x_{ij}-\bar x_j)/s_j$；标准化改变了距离权重，必须服务于分析目标。
 \begin{figure}[!htbp]\centering
@@ -54,5 +91,13 @@ s(i)=\frac{b(i)-a(i)}{\max(a(i),b(i))},\qquad -1\leq s(i)\leq1.
 \caption{K-means 在紧密簇与非凸同心圆构造数据上的实际划分。}\label{fig:14-shapes}
 \end{figure}
 
+非凸数据上的失败不一定意味着优化过程不充分。图\ref{fig:14-moons}使用同一组带轻微噪声的双月样本，对比最近中心聚类与基于密度连通性的 DBSCAN。后一方法不需要预先指定簇数，但依赖邻域半径与最小邻域样本数；图中的分类均来自实际运行，不用自然生成标签代替算法输出。
+\begin{figure}[!htbp]\centering
+\includegraphics[width=.96\linewidth,height=.37\textheight,keepaspectratio]{figures/chapters/14_moons.pdf}
+\caption{双月构造数据上的 K-means 与 DBSCAN 聚类结果。}\label{fig:14-moons}
+\end{figure}
+
+
+K-medoids 使用代表样本而非均值；层次聚类逐步合并或划分；高斯混合模型以概率分布解释簇；谱聚类利用图结构。模型结构是否适合数据，比单纯提高求解精度更重要。
 \subsection{聚类结果的解释原则}
 选择 $K$ 时，应结合内部评价、重复初始化稳定性、特征定义及现实解释。不可把簇编号当成真实分类标签，也不可仅以较低 WCSS 宣称发现了更有价值的结构。聚类算法的训练目标与应用目标并不总是一致。

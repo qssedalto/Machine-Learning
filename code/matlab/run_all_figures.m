@@ -7,3 +7,4 @@ assert(~isempty(ver('optim')), 'Optimization Toolbox required.');
 plot_svm_figures(fullfile(scriptDir, '..', '..'));
 plot_chapter_figures(fullfile(scriptDir, '..', '..'));
 plot_advanced_figures(fullfile(scriptDir, '..', '..'));
+plot_revision_figures(fullfile(scriptDir, '..', '..'));

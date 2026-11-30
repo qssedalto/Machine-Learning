@@ -1,7 +1,7 @@
 \section{软间隔支持向量机与核函数}\label{ch:soft-kernel}
 
 \subsection{从严格分离到允许间隔违反}
-现实数据可能存在重叠、异常点和噪声。软间隔并不是放弃最大间隔原则，而是在权重大小与训练损失之间进行权衡。沿用第\ref{ch:svm}章的记号，引入松弛变量 $\xi_i$，建立
+硬间隔模型要求每个样本均满足 $y_i f(\boldsymbol x_i)\geq1$，少数异常观测就可能使原问题不可行或使最大间隔显著缩小。现实数据可能存在重叠、异常点和噪声。软间隔并不是放弃最大间隔原则，而是在权重大小与训练损失之间进行权衡。沿用第\ref{ch:svm}章的记号，引入松弛变量 $\xi_i$，建立
 \begin{equation}\label{eq:soft-primal-new}
 \boxed{\begin{aligned}
 \min_{\boldsymbol w,b,\boldsymbol\xi}\quad&\tfrac12\|\boldsymbol w\|_2^2+C\sum_i\xi_i\\
@@ -15,6 +15,17 @@
 \end{figure}
 
 
+\subsection{惩罚参数与泛化能力}
+$C$ 是需要在训练之前指定的超参数，不是分类超平面的待估参数。它控制间隔违反的代价：较小的 $C$ 通常允许较多的间隔违反，较大的 $C$ 则更重视训练样本的拟合。对于严格可分且满足通常最优性条件的数据，当 $C$ 达到足够大的阈值时，软间隔可恢复硬间隔解；对于不可分数据，增大 $C$ 并不能使硬间隔约束可行。
+
+图\ref{fig:12-penalty}在同一组含异常标签的构造数据上分别拟合三个线性分类器。实线为决策边界，虚线为函数间隔 $\pm1$ 的边界。图中各模型的间隔宽度由 $2/\|\boldsymbol w\|_2$ 计算，训练错误率仅用于描述拟合，不代表泛化性能。小 $C$ 与大 $C$ 的偏差、方差差异是通常倾向而不是普遍定理。
+\begin{figure}[!htbp]\centering
+\includegraphics[width=.96\linewidth,height=.37\textheight,keepaspectratio]{figures/chapters/12_penalty.pdf}
+\caption{不同惩罚参数下线性软间隔模型的实际分类边界与间隔。}\label{fig:12-penalty}
+\end{figure}
+
+
+部分教材采用松弛预算约束 $\sum_i\xi_i\leq B$。增大预算 $B$ 允许更多违反，而增大惩罚参数 $C$ 提高违反的成本，二者方向相反。本书始终使用惩罚参数的定义。
 \subsection{合页损失与正则化}
 消去松弛变量后，优化目标可以写为
 \begin{equation}\label{eq:soft-risk-new}
@@ -27,7 +38,7 @@
 \caption{三种分类损失关于函数间隔的关系。}\label{fig:12-losses}
 \end{figure}
 
-较大的 $C$ 对间隔违反惩罚更强，较小的 $C$ 则对应更强的正则化。边界的具体变化依赖数据；不同教材有时采用松弛预算而不是惩罚参数，二者方向不能混用。
+因此软间隔 SVM 与岭回归、Lasso 和正则化逻辑回归共享经验风险加复杂度惩罚的框架。不同之处在于平方损失、对数损失或合页损失，以及相应的 $L_1$ 或 $L_2$ 惩罚。
 
 \subsection{对偶乘子的上界}
 在式\eqref{eq:soft-primal-new}中，对松弛变量非负约束引入乘子 $\mu_i$，其驻点条件为 $C-\alpha_i-\mu_i=0$。因此第\ref{ch:svm-duality}章的对偶目标不变，约束变为 $\boldsymbol y^{\mathsf T}\boldsymbol\alpha=0$ 与 $0\leq\alpha_i\leq C$。KKT 条件可以概括为
@@ -38,8 +49,19 @@
 \]
 这些是蕴含关系，不应在退化情形下随意改写为双向等价关系。
 
+在最优解处，非零乘子对应支持向量，判别函数可写为
+\[
+f(\boldsymbol x)=\sum_{i\in S}\alpha_i^* y_i\boldsymbol x_i^{\mathsf T}\boldsymbol x+b^*,\qquad S=\{i:\alpha_i^*>0\}.
+\]
+这说明最终判别函数只需保存支持向量及其系数。
 \subsection{特征映射与核函数}
-软间隔处理样本重叠，但不能自动把线性边界变成曲线。特征映射 $\phi(\boldsymbol x)=(x_1,x_2,x_1^2+x_2^2)^{\mathsf T}$ 可以把平面同心结构转化为不同高度上的样本，此时水平平面对应原空间中的圆形边界。第\ref{ch:svm}章已给出几何示意；本章进一步比较核值随距离的变化。
+软间隔处理样本重叠，但不能自动把线性边界变成曲线。特征映射 $\phi(\boldsymbol x)=(x_1,x_2,x_1^2+x_2^2)^{\mathsf T}$ 可以把平面同心结构转化为不同高度上的样本，此时水平平面对应原空间中的圆形边界。例如令新空间中的超平面为 $z=4$，代回映射式便得到原平面中的圆 $x_1^2+x_2^2=4$。图\ref{fig:12-lift}展示这一几何关系。映射到高维并不必然实现线性可分，效果仍取决于数据与映射。
+\begin{figure}[!htbp]\centering
+\includegraphics[width=.96\linewidth,height=.37\textheight,keepaspectratio]{figures/chapters/12_lift.pdf}
+\caption{从二维同心结构到三维特征空间的水平分离（构造示意）。}\label{fig:12-lift}
+\end{figure}
+
+
 
 核技巧直接计算 $K(\boldsymbol x,\boldsymbol z)=\langle\phi(\boldsymbol x),\phi(\boldsymbol z)\rangle$，无需显式构造所有特征。常用的三类核为
 \[
@@ -55,6 +77,29 @@ K_{\rm RBF}=\exp(-\gamma\|\boldsymbol x-\boldsymbol z\|_2^2).
 
 图\ref{fig:12-rbf}表明 $\gamma$ 越大，核相似度下降越快。较局部的相似度可能表达复杂结构，也可能对噪声过度适应，不能仅根据核参数大小断言测试表现。
 
+\subsection{核技巧的计算与半正定性}
+含 $p$ 个原始特征的完整二次扩展（不含常数项）共有 $p(p+3)/2$ 维；当 $p=1000$ 时即为 $501500$ 维。核技巧避免显式构造这一高维向量。例如二次齐次核对应
+\[
+\phi(\boldsymbol x)=(x_1^2,\sqrt2x_1x_2,x_2^2)^{\mathsf T},
+\qquad \phi(\boldsymbol x)^{\mathsf T}\phi(\boldsymbol z)=(\boldsymbol x^{\mathsf T}\boldsymbol z)^2 .
+\]
+取 $\boldsymbol x=(1,2)^{\mathsf T}$、$\boldsymbol z=(3,4)^{\mathsf T}$，两种计算均给出 $121$，故核技巧是精确的内积关系而非近似计算。高斯核满足 $K(\boldsymbol x,\boldsymbol x)=1$，并可对应无限维特征空间。
+
+记核矩阵为 $K_{ij}=K(\boldsymbol x_i,\boldsymbol x_j)$，令 $D_y=\operatorname{diag}(y_1,\ldots,y_n)$。有效核要求任意有限样本的核矩阵对称半正定，因而 $Q=D_yKD_y$ 亦半正定。训练问题为
+\begin{equation}\label{eq:kernel-qp}
+\boxed{\begin{aligned}
+\min_{\boldsymbol\alpha}\quad&\tfrac12\boldsymbol\alpha^{\mathsf T}Q\boldsymbol\alpha-\boldsymbol1^{\mathsf T}\boldsymbol\alpha\\
+\text{s.t.}\quad&\boldsymbol y^{\mathsf T}\boldsymbol\alpha=0,\quad0\leq\alpha_i\leq C.
+\end{aligned}}
+\end{equation}
+相应预测规则为 $\hat y=\operatorname{sign}(\sum_{i\in S}\alpha_i^*y_iK(\boldsymbol x_i,\boldsymbol x)+b^*)$。分类边界可以是非线性的，而训练仍为凸二次规划。图\ref{fig:12-gram}比较相同样本在不同高斯核参数下的核矩阵，其对角线均为一。
+\begin{figure}[!htbp]\centering
+\includegraphics[width=.96\linewidth,height=.37\textheight,keepaspectratio]{figures/chapters/12_gram.pdf}
+\caption{不同高斯核参数下固定样本的核矩阵（相同色标）。}\label{fig:12-gram}
+\end{figure}
+
+
+
 \subsection{核模型的选择与独立评价}
 图\ref{fig:12-kernels}采用同一组固定随机种子的构造同心样本，在训练集上拟合线性、二次多项式及高斯核模型，并用独立生成的测试样本评价。三幅子图显示训练点、预测区域及各自的独立测试准确率；准确率由运行时计算而不是预先填入。此处仅比较预先指定的模型，不使用测试数据选择超参数。
 \begin{figure}[!htbp]\centering
@@ -62,4 +107,4 @@ K_{\rm RBF}=\exp(-\gamma\|\boldsymbol x-\boldsymbol z\|_2^2).
 \caption{同一构造数据上三类核的实际分类区域与独立测试结果。}\label{fig:12-kernels}
 \end{figure}
 
-实践中应在训练部分内联合选择 $C$ 与核尺度，并在每个验证折中独立估计特征变换参数，最后再报告独立测试性能。核矩阵需要随样本规模增长的存储成本，灵活性与计算代价必须共同考虑。
+高斯核可写成 $\gamma=1/(2\sigma^2)$ 的形式。较大的 $\gamma$ 对应较短的相似度作用范围，较小的 $\gamma$ 对应较平缓的变化。实践中应在训练部分内联合选择 $C$ 与核尺度，并在每个验证折中独立估计特征变换参数，最后再报告独立测试性能。核矩阵需要随样本规模增长的存储成本，灵活性与计算代价必须共同考虑。

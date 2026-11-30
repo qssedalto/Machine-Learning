@@ -56,8 +56,6 @@ for j=1:3
  plot(a,u(1,:),u(2,:),'Color',colors(j,:),'LineWidth',1.6,'DisplayName',labels{j});
 end
 axis(a,'equal'); xlim(a,[-1.2 1.2]); ylim(a,[-1.2 1.2]); xlabel(a,'特征 x_1'); ylabel(a,'特征 x_2'); legend(a,'Location','eastoutside'); finish(f,out,'13_distance');
-[f,a]=canvas(); x=[1 2 3 5 9]; u=linspace(0,10,300); J=sum((u-x').^2,1);
-plot(a,u,J,'Color',blue,'LineWidth',1.8); plot(a,mean(x),sum((x-mean(x)).^2),'p','MarkerSize',12,'MarkerFaceColor',rust,'MarkerEdgeColor',rust); xline(a,mean(x),'--','Color',gray); xlabel(a,'候选中心'); ylabel(a,'平方距离和'); text(a,4.15,50,'均值 = 4'); finish(f,out,'13_centroid');
 X=clusters(); init=X([1 8 45],:); [C,H,CS,LS]=lloyd(X,init,25);
 f=multi(18,7); t=tiledlayout(f,1,3,'TileSpacing','compact','Padding','compact');
 ix=[1,min(2,numel(H)),numel(H)];
@@ -65,14 +63,6 @@ for j=1:3
  a=nexttile(t); clusterplot(a,X,LS{ix(j)},CS{ix(j)},colors); title(a,sprintf('第 %d 次更新\n簇内平方和 %.1f',ix(j)-1,H(ix(j))));
 end
 finish(f,out,'13_iterations');
-x=[1;2;3;8;9;10]; centers={[1;3],[1.5;7.5],[2;9]}; labels={[1;1;2;2;2;2],[1;1;2;2;2;2],[1;1;1;2;2;2]}; vals=[111 29.5 4];
-f=multi(18,6.3); t=tiledlayout(f,1,3,'TileSpacing','compact','Padding','compact');
-for j=1:3
- a=nexttile(t); hold(a,'on'); l=labels{j}; c=centers{j}; assert(abs(sum((x-c(l)).^2)-vals(j))<1e-9);
- for k=1:2, scatter(a,x(l==k),zeros(sum(l==k),1),40,colors(k,:),'filled'); scatter(a,c(k),.16,75,colors(k,:),'^','filled'); end
- xlim(a,[0 11]); ylim(a,[-.25 .45]); yticks(a,[]); xlabel(a,'样本位置'); title(a,sprintf('更新 %d 次\n簇内平方和 %.1f',j-1,vals(j)));
-end
-finish(f,out,'13_one_d');
 
 % 14: multi-start quality evaluation on one fixed data set.
 X=clusters(); TSS=sum(sum((X-mean(X)).^2)); K=1:6; W=zeros(size(K)); S=nan(size(K)); D=squareform(pdist(X));
@@ -89,7 +79,6 @@ for j=1:2
 end
 a=nexttile(t); hold(a,'on'); plot(a,0:numel(H1)-1,H1,'-o','Color',blue,'MarkerSize',3); plot(a,0:numel(H2)-1,H2,'--s','Color',teal,'MarkerSize',3); xlabel(a,'更新次数'); ylabel(a,'簇内平方和'); legend(a,{'集中式','K-means++'},'Location','best'); title(a,'目标下降');
 finish(f,out,'14_initialization');
-f=multi(16,7); t=tiledlayout(f,1,2,'TileSpacing','compact','Padding','compact'); a=nexttile(t); plot(a,K,W,'-o','Color',blue,'LineWidth',1.6); grid(a,'on'); xlabel(a,'簇数 K'); ylabel(a,'簇内平方和'); title(a,'肘部法'); a=nexttile(t); plot(a,K(2:end),S(2:end),'-o','Color',teal,'LineWidth',1.6); grid(a,'on'); xlabel(a,'簇数 K'); ylabel(a,'平均轮廓系数'); ylim(a,[-1 1]); title(a,'轮廓评价'); finish(f,out,'14_selection');
 [R,~]=rings(90); f=multi(15,7); t=tiledlayout(f,1,2,'TileSpacing','compact','Padding','compact');
 for j=1:2
  if j==1, Z=X; k=3; name='紧密簇'; else, Z=R; k=2; name='同心圆'; end

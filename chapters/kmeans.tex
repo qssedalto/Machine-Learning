@@ -1,7 +1,7 @@
 \section{无监督学习与 K-means 聚类}\label{ch:kmeans}
 
 \subsection{从预测标签到发现结构}
-前十二章主要围绕有标签学习。本章研究仅有特征的数据 $D=\{\boldsymbol x_i\}_{i=1}^n$，其中 $\boldsymbol x_i\in\mathbb R^p$。聚类依据指定的相似性和目标函数发现群体；聚类编号本身不代表已知类别，也不能直接解释为真实人群。标准硬聚类以样本索引构成非空簇 $C_1,\ldots,C_K$，每个样本恰属于一个簇。图\ref{fig:13-distance}给出常用距离的单位边界。
+前十二章主要围绕有标签学习。本章研究仅有特征的数据 $D=\{\boldsymbol x_i\}_{i=1}^n$，其中 $\boldsymbol x_i\in\mathbb R^p$。监督学习的评价依赖已有响应变量，聚类则通常以内部结构和现实解释进行评价。无监督学习因此也可作为探索性数据分析的工具。聚类依据指定的相似性和目标函数发现群体；聚类编号本身不代表已知类别，也不能直接解释为真实人群。标准硬聚类以样本索引构成非空簇 $C_1,\ldots,C_K$，每个样本恰属于一个簇。图\ref{fig:13-distance}给出常用距离的单位边界。
 \begin{figure}[!htbp]\centering
 \includegraphics[width=.82\linewidth,height=.32\textheight,keepaspectratio]{figures/chapters/13_distance.pdf}
 \caption{曼哈顿、欧氏和切比雪夫距离对应的二维单位球。}\label{fig:13-distance}
@@ -15,13 +15,13 @@ K-means 同时确定样本归属和质心，目标为
 \boxed{\min_{C_1,\ldots,C_K,\boldsymbol\mu_1,\ldots,\boldsymbol\mu_K}
 J=\sum_{k=1}^K\sum_{i\in C_k}\|\boldsymbol x_i-\boldsymbol\mu_k\|_2^2.}
 \end{equation}
-$J$ 称为簇内平方和（WCSS）。给定非空簇，令中心为样本均值 $\bar{\boldsymbol x}_k$，则任意候选中心 $\boldsymbol a$ 满足
+$J$ 称为簇内平方和（WCSS）。与最小二乘回归相似，它也采用平方误差，只是误差来自样本与所属中心之间的偏离。若引入归属变量 $z_{ik}\in\{0,1\}$，目标为 $\sum_{i,k}z_{ik}\|\boldsymbol x_i-\boldsymbol\mu_k\|^2$，并要求 $\sum_k z_{ik}=1$、$\sum_i z_{ik}\geq1$。二元归属与连续二次项的乘积使原式并非标准凸混合整数二次规划。给定非空簇，令中心为样本均值 $\bar{\boldsymbol x}_k$，则任意候选中心 $\boldsymbol a$ 满足
 \[
 \sum_{i\in C_k}\|\boldsymbol x_i-\boldsymbol a\|^2=
 \sum_{i\in C_k}\|\boldsymbol x_i-\bar{\boldsymbol x}_k\|^2+
 |C_k|\|\boldsymbol a-\bar{\boldsymbol x}_k\|^2.
 \]
-所以算术平均值是唯一最优中心；不是人为指定的经验规则。图\ref{fig:13-centroid}对一维样本展示这一平方和曲线。若改用绝对距离，最优中心通常变为中位数。
+所以算术平均值是唯一最优中心；不是人为指定的经验规则。取课程中的样本 $D=\{1,2,3,6\}$，均值为 $3$，平方距离和为 $4(\mu-3)^2+14$。图\ref{fig:13-centroid}显示最小值恰好出现在均值处。若改用绝对距离，最优中心通常变为中位数。
 \begin{figure}[!htbp]\centering
 \includegraphics[width=.82\linewidth,height=.32\textheight,keepaspectratio]{figures/chapters/13_centroid.pdf}
 \caption{构造一维样本的平方距离和随候选中心变化。}\label{fig:13-centroid}
@@ -42,12 +42,28 @@ c_i^{(t+1)}\in\argmin_k\|\boldsymbol x_i-\boldsymbol\mu_k^{(t)}\|^2,\qquad
 
 
 \subsection{一维数值例子}
-令样本为 $1,2,3,8,9,10$，取 $K=2$，初始中心为 $1,3$；并列距离归入编号较小的簇。首次更新得到中心 $1.5,7.5$，按原分配计算的 WCSS 为 $29.5$；再次分配并更新得到中心 $2,9$，最终 WCSS 为 $4$。图\ref{fig:13-one-d}将这一过程与初始 WCSS $111$ 对照。此例说明初始中心可能较差，但交替更新能够改善目标；并不证明任意数据均收敛到最优划分。
+取课程中的六个一维样本 $D=\{1,2,3,8,9,10\}$，初始中心为 $1,2$。第一次分配得到 $C_1=\{1\}$、$C_2=\{2,3,8,9,10\}$，更新后中心为 $1,6.4$。此时两中心的中点为 $3.7$，重新分配得到 $\{1,2,3\}$ 和 $\{8,9,10\}$，再更新得到中心 $2,9$。图\ref{fig:13-one-d}将分配和中心更新分开呈现，四个阶段的目标值依次为
+\[
+150\;\longrightarrow\;53.2\;\longrightarrow\;27.28\;\longrightarrow\;4.
+\]
+再次分配时归属不变。这一例子说明交替优化的两类更新都能降低或保持目标值，但不构成一般全局最优的保证。
 \begin{figure}[!htbp]\centering
 \includegraphics[width=.96\linewidth,height=.37\textheight,keepaspectratio]{figures/chapters/13_one_d.pdf}
-\caption{一维六样本的初始状态与两次中心更新。}\label{fig:13-one-d}
+\caption{一维六样本的四个交替优化阶段，三角形表示中心。}\label{fig:13-one-d}
 \end{figure}
 
 
 \subsection{距离、尺度与模型解释}
-聚类的几何边界由最近中心决定，两中心间的等距集合是超平面。因而标准 K-means 适合较紧密、近似球形的簇，但难以自然表示同心环或其他非凸结构。不同量纲可能改变最近中心关系，必要时应根据统计意义选择标准化或其他距离。下一章从平方和分解、初始化及内部评价角度进一步研究聚类质量。
+聚类的几何边界由最近中心决定，两不同中心 $\boldsymbol\mu_1,\boldsymbol\mu_2$ 的等距集合满足
+\[
+2(\boldsymbol\mu_2-\boldsymbol\mu_1)^{\mathsf T}\boldsymbol x
+=\|\boldsymbol\mu_2\|^2-\|\boldsymbol\mu_1\|^2.
+\]
+它在二维空间中为直线，在更高维空间中为超平面。图\ref{fig:13-voronoi}显示多个中心对应的最近中心区域（Voronoi 划分）。
+\begin{figure}[!htbp]\centering
+\includegraphics[width=.82\linewidth,height=.32\textheight,keepaspectratio]{figures/chapters/13_voronoi.pdf}
+\caption{三个中心的最近中心区域与样本归属（构造示意）。}\label{fig:13-voronoi}
+\end{figure}
+
+
+因而标准 K-means 适合较紧密、近似球形的簇，但难以自然表示同心环或其他非凸结构。不同量纲可能改变最近中心关系，必要时应根据统计意义选择标准化或其他距离。下一章从平方和分解、初始化及内部评价角度进一步研究聚类质量。

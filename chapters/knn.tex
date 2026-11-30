@@ -1,7 +1,7 @@
 \section{K 近邻算法与距离度量}\label{ch:knn}
 
 \subsection{局部信息与非参数学习}
-与 K-means 不同，K 近邻（KNN）是监督学习方法，使用已有标签进行预测。它不要求训练出固定维度的全局参数向量，而是在查询时寻找与待预测点最近的 $K$ 个训练样本。设 $N_K(\boldsymbol x)$ 为近邻索引集合，分类规则为
+与第\ref{ch:kmeans}章和第\ref{ch:kmeans-evaluation}章讨论的 K-means 不同，K 近邻（KNN）是监督学习方法，使用已有标签进行预测。K-means 中的 $K$ 是簇数，训练时估计质心；KNN 中的 $K$ 是邻居数，预测时保留并使用训练样本。两种算法都依赖距离，但学习任务和评价方式完全不同。它不要求训练出固定维度的全局参数向量，而是在查询时寻找与待预测点最近的 $K$ 个训练样本。设 $N_K(\boldsymbol x)$ 为近邻索引集合，分类规则为
 \begin{equation}\label{eq:knn-class}
 \boxed{\hat y\in\argmax_c\sum_{i\in N_K(\boldsymbol x)}\mathbf1\{y_i=c\}.}
 \end{equation}
@@ -33,7 +33,7 @@ d_M(\boldsymbol x,\boldsymbol z)=
 最大化这个频率等价于最小化近邻上的经验分类风险，得到式\eqref{eq:knn-class}。其合理性依赖局部相似性，而非所有数据都必然满足的规律\cite[第3章]{lihang2019}\cite[第10章]{zhou2016}。
 
 \subsection{近邻数量与偏差--方差权衡}
-较小的 $K$ 往往保留更多局部细节，却对单个样本变化敏感；较大的 $K$ 通常产生更平滑的边界，却可能丢失局部结构。$K=n$ 时，若多数类别唯一，分类器退化为常数规则。图\ref{fig:15-boundaries}在同一构造数据上比较三个实际近邻分类器，不把边界平滑性直接当成独立测试性能。应通过训练数据内部的交叉验证选择近邻数量。
+较小的 $K$ 往往保留更多局部细节，却对单个样本变化敏感；较大的 $K$ 通常产生更平滑的边界，却可能丢失局部结构。$K=n$ 时，若多数类别唯一，分类器退化为常数规则。图\ref{fig:15-boundaries}在同一构造数据上比较三个实际近邻分类器，不把边界平滑性直接当成独立测试性能。应通过训练数据内部的交叉验证（见第\ref{ch:generalization}章）选择近邻数量，并将距离类型和特征尺度视为共同的模型选择因素。若使用标准化，须在每个训练折内估计均值和标准差，不能在完整数据上提前拟合变换。
 \begin{figure}[!htbp]\centering
 \includegraphics[width=.96\linewidth,height=.37\textheight,keepaspectratio]{figures/chapters/15_boundaries.pdf}
 \caption{不同近邻数量下的实际分类区域对照。}\label{fig:15-boundaries}
@@ -45,7 +45,7 @@ d_M(\boldsymbol x,\boldsymbol z)=
 \begin{equation}\label{eq:knn-reg}
 \hat f(\boldsymbol x)=\frac1K\sum_{i\in N_K(\boldsymbol x)}y_i.
 \end{equation}
-它是局部常数平方损失 $\sum_{i\in N_K(\boldsymbol x)}(y_i-a)^2$ 的最小点，与第\ref{ch:least-squares}章的最小二乘思想一致。若采用正权重，则最优常数为 $\sum_iw_i y_i/\sum_iw_i$。距离为零的样本需特别处理，避免直接计算无穷权重。图\ref{fig:15-regression}展示同一构造样本上小邻域与大邻域的实际回归曲线。
+与全局线性回归不同，查询位置改变时邻居集合也改变，所以预测函数可以呈现非线性甚至分段常数形态。它是局部常数平方损失 $\sum_{i\in N_K(\boldsymbol x)}(y_i-a)^2$ 的最小点，与第\ref{ch:least-squares}章的最小二乘思想一致。若采用正权重，则最优常数为 $\sum_iw_i y_i/\sum_iw_i$。距离为零的样本需特别处理，避免直接计算无穷权重。图\ref{fig:15-regression}展示同一构造样本上小邻域与大邻域的实际回归曲线。
 \begin{figure}[!htbp]\centering
 \includegraphics[width=.82\linewidth,height=.32\textheight,keepaspectratio]{figures/chapters/15_regression.pdf}
 \caption{同一构造回归样本上的两种近邻数量与真实函数。}\label{fig:15-regression}
