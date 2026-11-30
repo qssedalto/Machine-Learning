@@ -1,0 +1,3 @@
+Kernel,SupportVectors,Accuracy,BalancedAccuracy,TrueNeg,FalsePos,FalseNeg,TruePos
+Linear,119,0.595,0.595,71,29,52,48
+Gaussian (RBF),36,0.975,0.975,98,2,3,97
