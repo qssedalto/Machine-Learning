@@ -1,0 +1,7 @@
+% Generate numerical illustrations for the LaTeX notes.
+scriptDir = fileparts(mfilename('fullpath'));
+addpath(scriptDir);
+fprintf('MATLAB: %s\n', version);
+assert(~isempty(ver('stats')), 'Statistics and Machine Learning Toolbox required.');
+assert(~isempty(ver('optim')), 'Optimization Toolbox required.');
+plot_svm_figures(fullfile(scriptDir, '..', '..'));

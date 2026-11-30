@@ -27,17 +27,21 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: machine-learning-build-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build:
-    name: 检查 Python 并编译 PDF
-    runs-on: ubuntu-latest
-    timeout-minutes: 45
-    permissions:
-      contents: write
+    name: Python 检查、MATLAB 绘图与 XeLaTeX 编译
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
 
     steps:
       - name: 检出仓库
         uses: actions/checkout@v6
+        with:
+          persist-credentials: false
 
       - name: 设置 Python 环境
         uses: actions/setup-python@v6
@@ -59,6 +63,26 @@ jobs:
           python code/logistic_gradient_check.py
           python code/polynomial_comparison.py
 
+      - name: 安装原生 MATLAB 与工具箱
+        uses: matlab-actions/setup-matlab@v3
+        with:
+          release: R2026bU1
+          products: Statistics_and_Machine_Learning_Toolbox Optimization_Toolbox
+
+      - name: 使用 MATLAB 拟合模型并生成科研图
+        uses: matlab-actions/run-command@v3
+        with:
+          command: run('code/matlab/run_all_figures.m')
+
+      - name: 验证 MATLAB 输出
+        run: |
+          test -s figures/svm/matlab_svm_diagnostics.pdf
+          test -s figures/svm/matlab_svm_diagnostics.fig
+          test -s figures/svm/matlab_svm_metrics.csv
+          test -s figures/svm/matlab_version.txt
+          cat figures/svm/matlab_version.txt
+          cat figures/svm/matlab_svm_metrics.csv
+
       - name: 使用 XeLaTeX 与 Biber 编译
         uses: xu-cheng/latex-action@v4
         with:
@@ -79,15 +103,46 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
-      - name: 将最新 PDF 同步到 main 分支
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+      - name: 保存 MATLAB 图形与结果
+        uses: actions/upload-artifact@v6
+        with:
+          name: MATLAB-SVM-Figures
+          path: figures/svm/
+          if-no-files-found: error
+          retention-days: 30
+
+  publish:
+    name: 同步已验证的 PDF 与 MATLAB 结果
+    needs: build
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.sha }}
+      - uses: actions/download-artifact@v6
+        with:
+          name: Machine-Learning-PDF
+          path: .
+      - uses: actions/download-artifact@v6
+        with:
+          name: MATLAB-SVM-Figures
+          path: figures/svm
+      - name: 同步构建产物
         run: |
-          if git diff --quiet -- main.pdf; then
-            echo "PDF 未发生变化，无需提交。"
+          git fetch origin main
+          if [ "$(git rev-parse origin/main)" != "$GITHUB_SHA" ]; then
+            echo "main 已有更新，跳过旧构建的发布。"
             exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -- main.pdf
-          git commit -m "文档：自动更新编译后的 PDF [skip ci]"
+          git add -- main.pdf figures/svm/matlab_svm_diagnostics.pdf figures/svm/matlab_svm_metrics.csv figures/svm/matlab_version.txt
+          if git diff --cached --quiet; then
+            echo "构建产物未变化。"
+            exit 0
+          fi
+          git commit -m "文档：自动更新 MATLAB 图形及 PDF [skip ci]"
           git push origin HEAD:main

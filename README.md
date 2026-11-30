@@ -32,4 +32,14 @@ code/ 包含配套 Python 数值实验，requirements.txt 列出实验依赖。�
 
     latexmk -xelatex -interaction=nonstopmode -file-line-error main.tex
 
-.github/workflows/latex.yml 会在 main 分支对应源文件更新时运行原有七个 Python 数值检查、使用 XeLaTeX 构建文档、上传 PDF，并在满足既有条件时尝试更新 main.pdf。
+## MATLAB 科研绘图
+
+GitHub Actions 使用 MathWorks 官方 Actions 安装原生 MATLAB R2026b Update 1、Statistics and Machine Learning Toolbox 与 Optimization Toolbox。公开项目通常由官方 Action 提供非转换类产品的批处理授权，无需个人许可证。指定发行版若不可用，应按官方安装日志调整，不使用 Octave 替代。
+
+本地 MATLAB 在仓库根目录运行：
+
+    run('code/matlab/run_all_figures.m')
+
+当前入口使用固定随机种子生成独立训练集与测试集，通过 fitcsvm 拟合线性与高斯核 SVM，输出 figures/svm/ 下的 PDF、可编辑 FIG、评价指标 CSV 及实际 MATLAB 版本记录。
+
+工作流按顺序执行原有七个 Python 检查、MATLAB 绘图、输出校验、XeLaTeX/Biber 编译。成功后上传 PDF 与 MATLAB artifacts，并在 main 分支同步 main.pdf、图形 PDF、CSV 和版本记录。FIG 保留于构建产物。发布步骤检查源码版本，防止旧构建覆盖新提交。

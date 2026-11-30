@@ -322,7 +322,7 @@ stage/.style={draw=accent,fill=accent!7,rounded corners=2pt,align=center,minimum
 \begin{tikzpicture}
 \begin{axis}[width=.78\textwidth,height=4.9cm,ybar,bar width=15pt,
 xmin=.45,xmax=6.55,ymin=0,ymax=.155,xtick={1,2,3,4,5,6},
-xticklabels={$(-4,2)$,$(-3,-2)$,$(-2,0)$,$(2,0)$,$(3,-2)$,$(4,2)$},
+xticklabels={{$(-4,2)$},{$(-3,-2)$},{$(-2,0)$},{$(2,0)$},{$(3,-2)$},{$(4,2)$}},
 xticklabel style={font=\scriptsize},ylabel={对偶乘子 $\alpha_i$},
 ytick={0,.05,.1,.125},grid=major,grid style={draw=gray!15},
 nodes near coords,point meta=y,nodes near coords style={font=\scriptsize,/pgf/number format/fixed,/pgf/number format/precision=3}]
@@ -719,6 +719,23 @@ nodes near coords style={font=\scriptsize,/pgf/number format/fixed,/pgf/number f
 \end{figure}
 
 图中 A 类的召回率为 $85\%$，而少数类 C 的召回率只有 $20\%$。尽管总体准确率为 $47/70\approx67.14\%$，平衡准确率仅为 $(0.85+0.55+0.20)/3\approx53.33\%$。仅报告总体准确率容易掩盖少数类的识别困难。因此，实际研究除了提供决策区域与总体指标外，还应同时展示混淆矩阵、类别召回率以及与数据依赖结构相匹配的验证方案。
+
+\subsection{MATLAB 数值拟合与独立测试图解}
+
+为了说明核函数与数据结构的关系，构造二维径向分类数据：负类和正类的半径分别集中于 $0.75$ 和 $1.65$ 附近，并在坐标方向加入标准差为 $0.16$ 的高斯噪声。每类分别生成 $60$ 个训练样本和 $100$ 个独立测试样本，随机种子固定为 $20261130$。使用 MATLAB 的 \texttt{fitcsvm} 在同一训练集上拟合线性核与高斯核模型，标准化参数仅由训练集估计。两者均取 $C=1$，高斯核尺度设为 $0.8$；超参数预先固定，不根据测试表现选择。
+
+\IfFileExists{figures/svm/matlab_svm_diagnostics.pdf}{%
+\begin{figure}[htbp]\centering
+\includegraphics[width=\linewidth]{figures/svm/matlab_svm_diagnostics.pdf}
+\caption{MATLAB 实际拟合的线性与高斯核支持向量机。上排展示训练样本、支持向量和决策区域，下排展示独立测试集混淆矩阵与准确率。}
+\label{fig:svm-matlab-diagnostics}
+\end{figure}
+图\ref{fig:svm-matlab-diagnostics}将训练几何结构与独立测试结果并列展示。%
+}{%
+本地尚未生成数值图时，可运行 \texttt{code/matlab/run\_all\_figures.m} 后重新编译。%
+}
+
+径向分布通常无法由单个线性超平面充分刻画，而高斯核可以形成非线性决策区域。实际分类表现应以独立测试集为准，而非仅凭训练区域的视觉效果判断。该构造例不代表任意真实数据上的核函数性能排序。
 
 \subsection{算法选择与适用条件}
 
