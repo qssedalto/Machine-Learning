@@ -1,0 +1,59 @@
+\section{支持向量机的对偶问题与 KKT 条件}\label{ch:svm-duality}
+
+\subsection{从原始变量到约束乘子}
+第\ref{ch:svm}章从几何间隔出发建立了支持向量机。本章不再逐步重复全部代数推导，而是关注对偶问题为什么有意义，以及怎样利用最优性条件判断一个分类器是否真正最优。对偶方法将关于参数的优化转化为关于样本的优化，也是核方法的数学基础\cite[第6章]{zhou2016}\cite{liu2020}。
+
+先考虑一维约束问题 $\min_{x\geq1}x^2$。原始最优点为 $x=1$，最优值为 $1$。对于非负乘子 $\alpha$，拉格朗日函数为 $L(x,\alpha)=x^2+\alpha(1-x)$。在任意可行点上，$L(x,\alpha)\leq x^2$；对所有 $x$ 取下确界，得到 $g(\alpha)=\alpha-\alpha^2/4$。图\ref{fig:11-dual-bound}显示，不同乘子产生不同下界，而 $\alpha=2$ 时下界恰好达到原始最优值。这就是弱对偶与强对偶之间的区别。
+\begin{figure}[!htbp]\centering
+\includegraphics[width=.82\linewidth,height=.32\textheight,keepaspectratio]{figures/chapters/11_dual_bound.pdf}
+\caption{一维约束优化的拉格朗日下界与对偶最优点。}\label{fig:11-dual-bound}
+\end{figure}
+
+
+\subsection{硬间隔对偶问题的结构}
+设 $D=\{(\boldsymbol x_i,y_i)\}_{i=1}^m$，$y_i\in\{-1,+1\}$。硬间隔原始问题及拉格朗日函数分别为
+\begin{equation}\label{eq:dual-primal-new}
+\min_{\boldsymbol w,b}\tfrac12\|\boldsymbol w\|_2^2,\qquad
+y_i(\boldsymbol w^{\mathsf T}\boldsymbol x_i+b)\geq1 ,
+\end{equation}
+\[
+L=\tfrac12\|\boldsymbol w\|_2^2+
+\sum_i\alpha_i[1-y_i(\boldsymbol w^{\mathsf T}\boldsymbol x_i+b)],\quad \alpha_i\geq0.
+\]
+固定乘子并最小化原始变量，驻点条件给出
+\begin{equation}\label{eq:dual-station-new}
+\boldsymbol w=\sum_i\alpha_i y_i\boldsymbol x_i,\qquad
+\sum_i\alpha_i y_i=0.
+\end{equation}
+若第二个等式不成立，沿 $b$ 方向取下确界将得到负无穷。将两个条件代入 $L$，可以直接写出对偶问题：
+\begin{equation}\label{eq:dual-qp-new}
+\boxed{\begin{aligned}
+\max_{\boldsymbol\alpha}\quad&
+\boldsymbol1^{\mathsf T}\boldsymbol\alpha-\tfrac12\boldsymbol\alpha^{\mathsf T}Q\boldsymbol\alpha\\
+\text{s.t.}\quad&\boldsymbol y^{\mathsf T}\boldsymbol\alpha=0,\quad \boldsymbol\alpha\geq0,
+\end{aligned}}
+\end{equation}
+其中 $Q_{ij}=y_iy_j\boldsymbol x_i^{\mathsf T}\boldsymbol x_j$。$Q$ 是半正定 Gram 矩阵，对偶目标是凹二次函数。原始问题含 $d+1$ 个变量，对偶问题含 $m$ 个变量；哪种形式更容易求解取决于特征维度、样本数量与矩阵结构，而不是对偶形式必然更快。
+
+\subsection{KKT 条件与支持向量}
+对有限、严格线性可分且两类均存在的样本，硬间隔问题满足 Slater 条件，强对偶性成立。KKT 条件包括式\eqref{eq:dual-station-new}的驻点条件、原始与对偶可行性，以及互补松弛：
+\begin{equation}\label{eq:dual-kkt-new}
+\alpha_i[y_i f(\boldsymbol x_i)-1]=0,\qquad f(\boldsymbol x)=\boldsymbol w^{\mathsf T}\boldsymbol x+b.
+\end{equation}
+其几何意义是：严格位于间隔之外的样本对应零乘子，正乘子对应位于间隔边界的样本。反过来，位于间隔边界的点不一定有正乘子，退化情形允许两项同时为零。在一般非凸问题中，KKT 条件并不能保证全局最优；这里的保证来自凸目标与仿射约束。
+
+\subsection{三样本实例与最优值核对}
+考虑正类 $(1,0),(2,0)$ 与负类 $(-1,0)$。最优解为 $\boldsymbol w=(1,0)^{\mathsf T}$、$b=0$；按样本顺序 $(1,0),(-1,0),(2,0)$，乘子为 $(1/2,1/2,0)^{\mathsf T}$。图\ref{fig:11-support}将位置、函数间隔与乘子对应起来，第三个样本虽参与训练却不直接出现在判别函数中。
+\begin{figure}[!htbp]\centering
+\includegraphics[width=.96\linewidth,height=.37\textheight,keepaspectratio]{figures/chapters/11_support.pdf}
+\caption{三个构造样本的分类几何、函数间隔与拉格朗日乘子。}\label{fig:11-support}
+\end{figure}
+
+在对偶可行面上令 $\alpha_1=u,\alpha_3=v,\alpha_2=u+v$，则 $g=2(u+v)-(2u+3v)^2/2$，$u,v\geq0$。图\ref{fig:11-dual-surface}展示这一目标的等高线，最优点位于边界 $(1/2,0)$。原始与对偶最优值均为 $1/2$，因此原始可行性和对偶可行性结合相等的目标值就足以确认最优性。
+\begin{figure}[!htbp]\centering
+\includegraphics[width=.82\linewidth,height=.32\textheight,keepaspectratio]{figures/chapters/11_dual_surface.pdf}
+\caption{三样本对偶目标在非负可行区域中的等高线。}\label{fig:11-dual-surface}
+\end{figure}
+
+\subsection{数值求解与诊断}
+实际计算中应关注原始约束残差、乘子非负性、等式残差以及互补松弛残差，而不仅仅检查分类准确率。对有自由支持向量的情形，可由 $b=y_i-\boldsymbol w^{\mathsf T}\boldsymbol x_i$ 恢复偏置并对多个候选值进行一致性核对。专用工作集方法利用等式约束只更新少量乘子，第\ref{ch:svm}章讨论的 SMO 即属于这一思路。训练最优性与泛化能力仍是两个不同的问题。

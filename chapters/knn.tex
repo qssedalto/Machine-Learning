@@ -1,0 +1,62 @@
+\section{K 近邻算法与距离度量}\label{ch:knn}
+
+\subsection{局部信息与非参数学习}
+与 K-means 不同，K 近邻（KNN）是监督学习方法，使用已有标签进行预测。它不要求训练出固定维度的全局参数向量，而是在查询时寻找与待预测点最近的 $K$ 个训练样本。设 $N_K(\boldsymbol x)$ 为近邻索引集合，分类规则为
+\begin{equation}\label{eq:knn-class}
+\boxed{\hat y\in\argmax_c\sum_{i\in N_K(\boldsymbol x)}\mathbf1\{y_i=c\}.}
+\end{equation}
+必须事先约定距离相同及投票并列时的处理方式。图\ref{fig:15-neighbors}沿用六样本例子，待预测点为 $(2,2)$，最近三个点 $(2,1),(1,2),(1,1)$ 均为类别 0，因此预测为类别 0。局部频率为 1 并不意味着真实条件概率必为 1。
+\begin{figure}[!htbp]\centering
+\includegraphics[width=.82\linewidth,height=.32\textheight,keepaspectratio]{figures/chapters/15_neighbors.pdf}
+\caption{六样本分类实例与三个最近邻的几何位置。}\label{fig:15-neighbors}
+\end{figure}
+
+
+\subsection{距离度量及特征尺度}
+第\ref{ch:kmeans}章介绍了闵可夫斯基距离。距离的非负性、同一性、对称性和三角不等式是度量的基本要求。欧氏距离关注直线距离；曼哈顿距离按坐标绝对差求和；马氏距离在正定协方差矩阵 $\Sigma$ 下定义为
+\[
+d_M(\boldsymbol x,\boldsymbol z)=
+\sqrt{(\boldsymbol x-\boldsymbol z)^{\mathsf T}\Sigma^{-1}(\boldsymbol x-\boldsymbol z)}.
+\]
+图\ref{fig:15-metric}比较欧氏距离与具有相关性的马氏距离的等距边界。标准化可降低计量尺度差异的影响，但变换参数必须由训练集估计，且常数列需要单独处理。
+\begin{figure}[!htbp]\centering
+\includegraphics[width=.82\linewidth,height=.32\textheight,keepaspectratio]{figures/chapters/15_metric.pdf}
+\caption{同一坐标空间中的欧氏等距圆与马氏等距椭圆。}\label{fig:15-metric}
+\end{figure}
+
+
+\subsection{贝叶斯分类与局部经验风险}
+零一损失下，预测类别 $c$ 的条件风险为 $1-P(Y=c\mid X=\boldsymbol x)$，故贝叶斯规则选择后验概率最大的类别。KNN 用近邻类别频率估计该概率：
+\[
+\widehat P(Y=c\mid X=\boldsymbol x)=K^{-1}\sum_{i\in N_K(\boldsymbol x)}\mathbf1\{y_i=c\}.
+\]
+最大化这个频率等价于最小化近邻上的经验分类风险，得到式\eqref{eq:knn-class}。其合理性依赖局部相似性，而非所有数据都必然满足的规律\cite[第3章]{lihang2019}\cite[第10章]{zhou2016}。
+
+\subsection{近邻数量与偏差--方差权衡}
+较小的 $K$ 往往保留更多局部细节，却对单个样本变化敏感；较大的 $K$ 通常产生更平滑的边界，却可能丢失局部结构。$K=n$ 时，若多数类别唯一，分类器退化为常数规则。图\ref{fig:15-boundaries}在同一构造数据上比较三个实际近邻分类器，不把边界平滑性直接当成独立测试性能。应通过训练数据内部的交叉验证选择近邻数量。
+\begin{figure}[!htbp]\centering
+\includegraphics[width=.96\linewidth,height=.37\textheight,keepaspectratio]{figures/chapters/15_boundaries.pdf}
+\caption{不同近邻数量下的实际分类区域对照。}\label{fig:15-boundaries}
+\end{figure}
+
+
+\subsection{KNN 回归与局部最小二乘}
+连续响应变量的近邻回归预测为
+\begin{equation}\label{eq:knn-reg}
+\hat f(\boldsymbol x)=\frac1K\sum_{i\in N_K(\boldsymbol x)}y_i.
+\end{equation}
+它是局部常数平方损失 $\sum_{i\in N_K(\boldsymbol x)}(y_i-a)^2$ 的最小点，与第\ref{ch:least-squares}章的最小二乘思想一致。若采用正权重，则最优常数为 $\sum_iw_i y_i/\sum_iw_i$。距离为零的样本需特别处理，避免直接计算无穷权重。图\ref{fig:15-regression}展示同一构造样本上小邻域与大邻域的实际回归曲线。
+\begin{figure}[!htbp]\centering
+\includegraphics[width=.82\linewidth,height=.32\textheight,keepaspectratio]{figures/chapters/15_regression.pdf}
+\caption{同一构造回归样本上的两种近邻数量与真实函数。}\label{fig:15-regression}
+\end{figure}
+
+
+\subsection{维数灾难与查询复杂度}
+在 $p$ 维单位超立方体的均匀分布中，边长为 $r$ 的内部轴对齐超立方体具有概率质量 $r^p$。若希望覆盖 $10\%$ 的质量，则 $r=0.1^{1/p}$。图\ref{fig:15-dimension}显示维数越大，所需相对边长越接近 1，这一特定模型说明高维空间的局部邻域可能不再局部。
+\begin{figure}[!htbp]\centering
+\includegraphics[width=.82\linewidth,height=.32\textheight,keepaspectratio]{figures/chapters/15_dimension.pdf}
+\caption{均匀分布示意模型中覆盖固定概率质量所需的相对边长。}\label{fig:15-dimension}
+\end{figure}
+
+暴力查询需要计算全部距离，代价为 $O(np)$；完整排序另需 $O(n\log n)$，也可采用部分选择。KD 树可利用空间划分减少低维查询的计算量，但在高维或不利分布下未必具有对数时间复杂度。KNN 的优点是模型假设灵活，局限在于预测开销、尺度敏感及高维数据的局部稀疏性。

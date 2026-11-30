@@ -268,6 +268,8 @@ A=\begin{pmatrix}YX&\boldsymbol y\end{pmatrix},
 
 \subsection{拉格朗日对偶与支持向量表示}
 
+第\ref{ch:svm-duality}章将进一步从对偶下界、KKT 条件和三样本实例讨论这一结构。
+
 \subsubsection{从不等式约束到拉格朗日函数}
 
 对于最小化问题，采用 $g_i(\boldsymbol w,b)=1-y_i(\boldsymbol w^{\mathsf T}\boldsymbol x_i+b)\leq0$ 的约定。为每个约束引入乘子 $\alpha_i\geq0$，构造
@@ -365,6 +367,8 @@ nodes near coords,point meta=y,nodes near coords style={font=\scriptsize,/pgf/nu
 柱状图还可以与法向量的方向相互验证：两个非零乘子所对应的样本标签相反，标签乘以坐标后都指向 $x_1$ 的正方向，因此它们对最优法向量的贡献相加而非抵消。另一方面，两个乘子带符号的和为零，恰好满足偏置的驻点条件。由此可以把抽象的对偶公式理解为受约束样本共同决定分类方向的数学表示。若实际训练中的支持向量比例较高，预测时所需的核函数计算也会相应增加，稀疏性并不是每一个 SVM 模型都能保证的性质。
 
 \subsection{软间隔 SVM：噪声、异常点与正则化}
+
+本节建立基本模型；第\ref{ch:soft-kernel}章进一步比较损失函数、核参数及实际分类区域。
 
 \subsubsection{松弛变量与软间隔优化模型}
 

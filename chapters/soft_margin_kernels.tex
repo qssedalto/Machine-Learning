@@ -1,0 +1,65 @@
+\section{软间隔支持向量机与核函数}\label{ch:soft-kernel}
+
+\subsection{从严格分离到允许间隔违反}
+现实数据可能存在重叠、异常点和噪声。软间隔并不是放弃最大间隔原则，而是在权重大小与训练损失之间进行权衡。沿用第\ref{ch:svm}章的记号，引入松弛变量 $\xi_i$，建立
+\begin{equation}\label{eq:soft-primal-new}
+\boxed{\begin{aligned}
+\min_{\boldsymbol w,b,\boldsymbol\xi}\quad&\tfrac12\|\boldsymbol w\|_2^2+C\sum_i\xi_i\\
+\text{s.t.}\quad&y_i f(\boldsymbol x_i)\geq1-\xi_i,\quad \xi_i\geq0,\ C>0.
+\end{aligned}}
+\end{equation}
+固定判别函数时，最小可行松弛变量为 $\xi_i=\max(0,1-m_i)$，$m_i=y_i f(\boldsymbol x_i)$。图\ref{fig:12-slack}说明正确分类并不意味着没有间隔损失：$0<m_i<1$ 仍有正损失，$m_i=0$ 位于分类边界，$m_i<0$ 才落入错误一侧。
+\begin{figure}[!htbp]\centering
+\includegraphics[width=.82\linewidth,height=.32\textheight,keepaspectratio]{figures/chapters/12_slack.pdf}
+\caption{函数间隔与最优松弛变量的几何对应，以正类为例。}\label{fig:12-slack}
+\end{figure}
+
+
+\subsection{合页损失与正则化}
+消去松弛变量后，优化目标可以写为
+\begin{equation}\label{eq:soft-risk-new}
+\min_{\boldsymbol w,b}\frac1n\sum_i\max(0,1-y_i f(\boldsymbol x_i))+
+\frac{\lambda}{2}\|\boldsymbol w\|_2^2,\qquad \lambda=\frac1{nC}.
+\end{equation}
+这与第\ref{ch:regularization}章的正则化经验风险框架一致。合页损失是凸的，在 $m=1$ 处不可微；若约定边界算错，零一损失 $\mathbf1\{m\leq0\}$ 被它逐点上界。图\ref{fig:12-losses}对比合页损失、对数损失与零一损失。替代损失优化并不保证得到有限样本零一风险的最优解。
+\begin{figure}[!htbp]\centering
+\includegraphics[width=.82\linewidth,height=.32\textheight,keepaspectratio]{figures/chapters/12_losses.pdf}
+\caption{三种分类损失关于函数间隔的关系。}\label{fig:12-losses}
+\end{figure}
+
+较大的 $C$ 对间隔违反惩罚更强，较小的 $C$ 则对应更强的正则化。边界的具体变化依赖数据；不同教材有时采用松弛预算而不是惩罚参数，二者方向不能混用。
+
+\subsection{对偶乘子的上界}
+在式\eqref{eq:soft-primal-new}中，对松弛变量非负约束引入乘子 $\mu_i$，其驻点条件为 $C-\alpha_i-\mu_i=0$。因此第\ref{ch:svm-duality}章的对偶目标不变，约束变为 $\boldsymbol y^{\mathsf T}\boldsymbol\alpha=0$ 与 $0\leq\alpha_i\leq C$。KKT 条件可以概括为
+\[
+\alpha_i=0\Rightarrow m_i\geq1,\qquad
+0<\alpha_i<C\Rightarrow m_i=1,\qquad
+\alpha_i=C\Rightarrow m_i\leq1 .
+\]
+这些是蕴含关系，不应在退化情形下随意改写为双向等价关系。
+
+\subsection{特征映射与核函数}
+软间隔处理样本重叠，但不能自动把线性边界变成曲线。特征映射 $\phi(\boldsymbol x)=(x_1,x_2,x_1^2+x_2^2)^{\mathsf T}$ 可以把平面同心结构转化为不同高度上的样本，此时水平平面对应原空间中的圆形边界。第\ref{ch:svm}章已给出几何示意；本章进一步比较核值随距离的变化。
+
+核技巧直接计算 $K(\boldsymbol x,\boldsymbol z)=\langle\phi(\boldsymbol x),\phi(\boldsymbol z)\rangle$，无需显式构造所有特征。常用的三类核为
+\[
+K_{\rm lin}=\boldsymbol x^{\mathsf T}\boldsymbol z,\quad
+K_{\rm poly}=(\gamma\boldsymbol x^{\mathsf T}\boldsymbol z+r)^d,\quad
+K_{\rm RBF}=\exp(-\gamma\|\boldsymbol x-\boldsymbol z\|_2^2).
+\]
+其中多项式核取正整数 $d$、$\gamma>0$、$r\geq0$，高斯核取 $\gamma>0$。有效核的有限样本 Gram 矩阵应为对称半正定矩阵，故替换内积后，标准对偶训练问题仍为凸二次规划\cite[第7章]{lihang2019}。
+\begin{figure}[!htbp]\centering
+\includegraphics[width=.82\linewidth,height=.32\textheight,keepaspectratio]{figures/chapters/12_rbf.pdf}
+\caption{不同高斯核指数系数下，相似度随欧氏距离衰减的曲线。}\label{fig:12-rbf}
+\end{figure}
+
+图\ref{fig:12-rbf}表明 $\gamma$ 越大，核相似度下降越快。较局部的相似度可能表达复杂结构，也可能对噪声过度适应，不能仅根据核参数大小断言测试表现。
+
+\subsection{核模型的选择与独立评价}
+图\ref{fig:12-kernels}采用同一组固定随机种子的构造同心样本，在训练集上拟合线性、二次多项式及高斯核模型，并用独立生成的测试样本评价。三幅子图显示训练点、预测区域及各自的独立测试准确率；准确率由运行时计算而不是预先填入。此处仅比较预先指定的模型，不使用测试数据选择超参数。
+\begin{figure}[!htbp]\centering
+\includegraphics[width=.96\linewidth,height=.37\textheight,keepaspectratio]{figures/chapters/12_kernels.pdf}
+\caption{同一构造数据上三类核的实际分类区域与独立测试结果。}\label{fig:12-kernels}
+\end{figure}
+
+实践中应在训练部分内联合选择 $C$ 与核尺度，并在每个验证折中独立估计特征变换参数，最后再报告独立测试性能。核矩阵需要随样本规模增长的存储成本，灵活性与计算代价必须共同考虑。

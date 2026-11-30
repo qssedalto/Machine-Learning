@@ -1,0 +1,58 @@
+\section{K-means 的统计解释与模型评价}\label{ch:kmeans-evaluation}
+
+\subsection{总平方和、簇内平方和与簇间平方和}
+第\ref{ch:kmeans}章给出了聚类目标和交替更新。本章集中讨论如何判断聚类结果是否有解释价值。记全体均值为 $\bar{\boldsymbol x}$，非空簇质心为 $\boldsymbol\mu_k$，$n_k=|C_k|$。定义
+\[
+\begin{aligned}
+\mathrm{TSS}&=\sum_i\|\boldsymbol x_i-\bar{\boldsymbol x}\|^2,\\
+\mathrm{WCSS}&=\sum_k\sum_{i\in C_k}\|\boldsymbol x_i-\boldsymbol\mu_k\|^2,\\
+\mathrm{BCSS}&=\sum_kn_k\|\boldsymbol\mu_k-\bar{\boldsymbol x}\|^2.
+\end{aligned}
+\]
+因为各簇中心化残差的和为零，展开平方范数后交叉项抵消，得到
+\begin{equation}\label{eq:kmeans-decomposition}
+\boxed{\mathrm{TSS}=\mathrm{WCSS}+\mathrm{BCSS}.}
+\end{equation}
+固定数据时 TSS 不变，减小簇内平方和即增大簇间平方和。图\ref{fig:14-decomposition}在同一组构造数据上对比不同 $K$ 的分解，强调这是样本上的描述性恒等式。它和方差分析具有相似的代数形式，但主动寻找分组并不等同于预先给定分组后的统计推断。
+\begin{figure}[!htbp]\centering
+\includegraphics[width=.82\linewidth,height=.32\textheight,keepaspectratio]{figures/chapters/14_decomposition.pdf}
+\caption{固定构造数据上不同簇数对应的平方和分解。}\label{fig:14-decomposition}
+\end{figure}
+
+
+\subsection{初始化与局部最优}
+随机初始中心可能集中于同一区域。K-means++ 先随机选择一个中心，然后按样本到已选中心集合的最小平方距离分配选择概率：
+\[
+P(i)=\frac{D_i^2}{\sum_jD_j^2},\qquad
+D_i=\min_{\boldsymbol\mu\in M}\|\boldsymbol x_i-\boldsymbol\mu\|_2.
+\]
+如果所有距离为零，须另行处理重复点或停止选择。图\ref{fig:14-initialization}比较同一数据的集中式初始化和固定种子的 K-means++ 初始化，并展示实际更新后的目标序列。多次初始化通常有助于降低得到较差稳定解的风险，但不是全局最优保证。
+\begin{figure}[!htbp]\centering
+\includegraphics[width=.96\linewidth,height=.37\textheight,keepaspectratio]{figures/chapters/14_initialization.pdf}
+\caption{集中式与 K-means++ 初始化的中心分布及目标下降过程。}\label{fig:14-initialization}
+\end{figure}
+
+
+\subsection{肘部法与轮廓系数}
+理论最优簇内平方和 $J^*(K)$ 随 $K$ 增加单调不增，$J^*(n)=0$；实际运行值受初始化影响。肘部法寻找误差下降开始变缓的位置，但没有统一的最优肘点定义。
+
+轮廓系数从样本局部几何出发。令 $a(i)$ 为样本到同簇其他点的平均距离，$b(i)$ 为到其他各簇的平均距离中的最小值，则
+\begin{equation}\label{eq:kmeans-silhouette}
+s(i)=\frac{b(i)-a(i)}{\max(a(i),b(i))},\qquad -1\leq s(i)\leq1.
+\end{equation}
+单样本簇或分母为零时可约定为零。平均轮廓系数较高表示当前距离下分离较好，并非真实标签的准确率。图\ref{fig:14-selection}对同一数据计算多个 $K$ 的 WCSS 与平均轮廓系数，两个指标联合提供选择依据。
+\begin{figure}[!htbp]\centering
+\includegraphics[width=.96\linewidth,height=.37\textheight,keepaspectratio]{figures/chapters/14_selection.pdf}
+\caption{同一构造样本上的肘部曲线与平均轮廓系数。}\label{fig:14-selection}
+\end{figure}
+
+
+\subsection{几何结构与特征尺度的局限}
+图\ref{fig:14-shapes}比较同样的最近中心规则在紧密簇和同心圆上的结果。同心圆的真实生成结构不是凸区域，普通 K-means 可能倾向于按方向切分，而不能恢复内外环。异常值也会因平方距离影响中心。对于不同计量单位的特征，可考虑 $z_{ij}=(x_{ij}-\bar x_j)/s_j$；标准化改变了距离权重，必须服务于分析目标。
+\begin{figure}[!htbp]\centering
+\includegraphics[width=.96\linewidth,height=.37\textheight,keepaspectratio]{figures/chapters/14_shapes.pdf}
+\caption{K-means 在紧密簇与非凸同心圆构造数据上的实际划分。}\label{fig:14-shapes}
+\end{figure}
+
+\subsection{聚类结果的解释原则}
+选择 $K$ 时，应结合内部评价、重复初始化稳定性、特征定义及现实解释。不可把簇编号当成真实分类标签，也不可仅以较低 WCSS 宣称发现了更有价值的结构。聚类算法的训练目标与应用目标并不总是一致。
