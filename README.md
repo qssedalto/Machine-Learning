@@ -1,45 +1,162 @@
-# 机器学习
-本仓库为中文机器学习学习笔记，正文包括摘要、引言、符号说明、十个理论主题与参考文献。以数学定义、模型原理、关键公式和适用条件为主，配合图形与实例说明，不设置手算习题或独立实验报告章节。
+Machine Learning · 机器学习
 
-阅读入口：[main.pdf](main.pdf)（构建产物可能暂时落后于源码）；主文件：[main.tex](main.tex)；版式：[config/preamble.tex](config/preamble.tex)；参考文献：[references.bib](references.bib)。
+从数据中寻找规律，在数学中理解规律，让模型学会预测未知。
 
-## 核心理论章节
+👋 关于这个项目
 
-| 章节 | 主题 | 核心内容 | 正文 |
-|---|---|---|---|
-| 1 | 机器学习基础 | 特征、模型、损失函数与经验风险 | [基础](chapters/foundations.tex) |
-| 2 | 线性回归与最小二乘 | RSS、MSE、导数与正规方程 | [最小二乘](chapters/least_squares.tex) |
-| 3 | 梯度下降法 | 学习率、迭代与梯度 | [梯度下降](chapters/gradient_methods.tex) |
-| 4 | 逻辑回归 | Sigmoid、似然、交叉熵 | [逻辑回归](chapters/logistic_regression.tex) |
-| 5 | 模型评价 | 泛化、交叉验证、数据泄漏 | [模型评价](chapters/generalization.tex) |
-| 6 | 正则化 | Ridge、Lasso、L1/L2、参数收缩 | [正则化](chapters/regularization.tex) |
-| 7 | 决策树 | 信息熵、信息增益、基尼指数、剪枝 | [决策树](chapters/decision_trees.tex) |
-| 8 | Bagging 与随机森林 | Bootstrap、OOB、预测相关性与方差 | [随机森林](chapters/random_forest.tex) |
-| 9 | AdaBoost | 加权错误率、指数损失、权重更新 | [AdaBoost](chapters/adaboost.tex) |
-| 10 | 支持向量机 | 最大间隔、凸二次规划、对偶、KKT、SMO、软间隔与核函数 | [SVM](chapters/support_vector_machines.tex) |
+如果给计算机一堆数据，却不告诉它明确的规则，它能否自己发现规律？
 
-## 源码组织与维护
+一条直线为什么能够预测未来？一棵决策树如何作出选择？一群并不完美的模型为什么能够组成一个强大的模型？又为什么在高维空间中，一些看似简单的数学结构会变得如此复杂？
 
-main.tex 负责摘要、目录、引言、符号说明、十个理论章节及参考文献的顺序装配。chapters/ 每个正式章节各有一个 tex 文件。config/preamble.tex 统一字体、页边距、数学公式、图表和引用设置。appendices/notation.tex 是置于正文前部的常用符号表；appendices/development_log.tex 保存历史修订记录（不纳入正式教材）；references.bib 保存四种既有教材参考资料。
+这些问题构成了机器学习的起点。
 
-[引言与分析框架](chapters/introduction.tex)
+这是一本正在持续编写的中文机器学习学习笔记。从统计学视角出发，以数学为骨架、算法为主线、图像为辅助，尝试将那些看似抽象的公式转化为可以理解的思想。
 
-code/ 包含配套 Python 数值实验，requirements.txt 列出实验依赖。多项式实验使用固定随机种子 20261109，正文表格与脚本采用同一数据生成机制和候选次数；结果仅用于构造数据上的数值验证。
+这里不满足于知道算法怎么用，更希望弄清楚算法为什么有效。
 
-## 编译
+📖 在线阅读 PDF · ⬇️ 下载 PDF · 📝 LaTeX 源码
 
-项目使用 ctexart、XeLaTeX 与 Biber。保留整个目录结构，设置 main.tex 为根文件。在具备完整 LaTeX 发行版的环境中可执行：
+💡 用一个公式理解机器学习
 
-    latexmk -xelatex -interaction=nonstopmode -file-line-error main.tex
+许多监督学习算法，都可以从下面这个优化问题出发：
 
-## MATLAB 科研绘图
+$$
+\hat f=\arg\min_{f\in\mathcal F}
+\left[
+\frac{1}{n}\sum_{i=1}^{n}L(y_i,f(x_i))
++\lambda\Omega(f)
+\right]
+$$
 
-GitHub Actions 使用 MathWorks 官方 Actions 安装原生 MATLAB R2026b Update 1、Statistics and Machine Learning Toolbox 与 Optimization Toolbox。公开项目通常由官方 Action 提供非转换类产品的批处理授权，无需个人许可证。指定发行版若不可用，应按官方安装日志调整，不使用 Octave 替代。
+* $\mathcal F$：我们允许模型拥有怎样的表达能力？
+* $L$：我们如何定义一次错误？
+* $\Omega(f)$：我们如何约束模型的复杂程度？
+* $\lambda$：我们愿意在拟合数据与控制复杂度之间作出怎样的权衡？
 
-本地 MATLAB 在仓库根目录运行：
+改变模型空间、损失函数、约束条件与求解方式，便可以得到许多不同的学习算法。
 
-    run('code/matlab/run_all_figures.m')
+机器学习并不是一堆毫无关联的公式，而是一系列围绕数据、优化与泛化展开的数学思想。
 
-当前入口使用固定随机种子生成独立训练集与测试集，通过 fitcsvm 拟合线性与高斯核 SVM，输出 figures/svm/ 下的 PDF、可编辑 FIG、评价指标 CSV 及实际 MATLAB 版本记录。
+🧭 学习路线
 
-工作流按顺序执行原有七个 Python 检查、MATLAB 绘图、输出校验、XeLaTeX/Biber 编译。成功后上传 PDF 与 MATLAB artifacts，并在 main 分支同步 main.pdf、图形 PDF、CSV 和版本记录。FIG 保留于构建产物。发布步骤检查源码版本，防止旧构建覆盖新提交。
+第一部分 · 从数据到模型
+
+章节	主题	我们试图回答的问题
+01	机器学习基础	机器究竟在学习什么？
+02	线性回归与最小二乘	怎样找到最适合数据的直线？
+03	梯度下降法	如何沿着梯度走向最优解？
+04	逻辑回归	如何让线性模型预测类别概率？
+05	模型评价	考试满分的模型，为什么可能不会做新题？
+06	正则化	为什么适当地限制模型，反而可能让它更强？
+
+第二部分 · 树与集成学习
+
+章节	主题	我们试图回答的问题
+07	决策树	如何利用信息一步步作出决策？
+08	Bagging 与随机森林	为什么一片森林可能比一棵树更可靠？
+09	AdaBoost	如何让一群弱学习器组成强学习器？
+
+第三部分 · 支持向量机与优化
+
+章节	主题	我们试图回答的问题
+10	支持向量机	为什么分类边界需要尽可能大的间隔？
+11	对偶问题与 KKT 条件	为什么换一个角度，优化问题可能更容易求解？
+12	软间隔与核函数	当直线无法分开数据时，数学还能做什么？
+
+第四部分 · 聚类与近邻学习
+
+章节	主题	我们试图回答的问题
+13	无监督学习与 K-means	没有标准答案，机器如何发现数据结构？
+14	K-means 的统计解释与模型评价	如何判断发现的群体是否具有意义？
+15	K 近邻算法与距离度量	如果不估计全局参数，仅凭邻居能否完成预测？
+
+To be continued…
+
+📐 让数学变得可见
+
+有些公式需要推导，有些公式则值得亲眼看见。
+
+本项目使用 MATLAB 科研绘图与 Python 数值实验，将抽象的数学关系转化为直观的几何图像，例如：
+
+* 梯度下降在损失函数曲面上的迭代轨迹；
+* 偏差与方差之间的权衡；
+* 正则化约束的几何意义；
+* 支持向量机的最大间隔与分类边界；
+* 拉格朗日对偶问题中的最优下界；
+* 不同距离度量对应的几何空间；
+* 聚类与近邻算法的空间结构。
+
+数学公式负责解释原理，图像负责建立直觉，数值实验负责检验理解。
+
+看见数学，而不仅仅是阅读数学。
+
+🔬 不止于一份 PDF
+
+本仓库将教材正文、数学公式、绘图程序与数值实验共同纳入版本管理。
+
+技术	用途
+XeLaTeX	中文学术文档与数学公式排版
+Biber	参考文献与引用管理
+MATLAB	科研绘图、模型分析与数值优化
+Python	可复现的数值实验
+GitHub Actions	自动检查、绘图、编译与构建产物发布
+
+部分 MATLAB 图像提供矢量 PDF、可编辑 FIG 文件及对应的数值结果，以便进一步研究和复现。
+
+🗂️ 项目结构
+
+Machine-Learning/
+├── main.tex           # 教材主文件
+├── main.pdf           # 编译后的教材
+├── chapters/          # 各章节正文
+├── config/            # 全局排版与宏包配置
+├── appendices/        # 数学符号与修订记录
+├── figures/           # 科研图像
+├── code/
+│   └── matlab/        # MATLAB 绘图程序
+├── references.bib     # 参考文献
+├── requirements.txt   # Python 实验依赖
+└── .github/workflows/ # 自动化构建
+
+⚙️ 自己动手编译
+
+获取项目源码：
+
+git clone https://github.com/qssedalto/Machine-Learning.git
+cd Machine-Learning
+
+使用 XeLaTeX 与 Biber 编译：
+
+latexmk -xelatex -interaction=nonstopmode -file-line-error main.tex
+
+使用 MATLAB 运行科研绘图程序：
+
+run('code/matlab/run_all_figures.m')
+
+如果只想阅读教材，不需要安装任何开发环境，直接打开 main.pdf 即可。
+
+也可以通过 GitHub Actions 查看自动化构建状态。
+
+PDF 可能暂时落后于最新源码，以仓库实际构建结果为准。
+
+📚 关于学习
+
+学习机器学习，不应当止步于记住算法的名字、调用现成的函数，或者获得一个漂亮的准确率。
+
+更重要的是理解：
+
+模型在怎样的假设下成立？优化过程在寻找什么？训练结果为什么能够泛化？当数据不再满足假设时，模型又会发生什么？
+
+公式可以忘记，代码可以查阅，但理解应当留下。
+
+本项目并非一部已经完成的教材，而是一份不断修订、不断扩展的学习记录。随着学习深入，已有章节也会被重新审视和完善。
+
+如果你发现数学推导、概念表述、代码或图像中的问题，欢迎通过 Issues 或 Pull Requests 提出。
+
+⸻
+
+Learning never converges.
+
+学习没有最终的收敛点。
+
+如果这个项目恰好帮助你理解了某个曾经困扰你的数学问题，欢迎留下一个 ⭐。
