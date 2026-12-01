@@ -1,4 +1,4 @@
-name: 编译机器学习研究笔记
+name: Build Machine Learning Notes
 
 on:
   push:
@@ -33,26 +33,26 @@ concurrency:
 
 jobs:
   build:
-    name: Python 检查、MATLAB 绘图与 XeLaTeX 编译
+    name: Check Python, generate figures and build PDF
     runs-on: ubuntu-24.04
     timeout-minutes: 75
 
     steps:
-      - name: 检出仓库
+      - name: Check out repository
         uses: actions/checkout@v6
         with:
           persist-credentials: false
 
-      - name: 设置 Python 环境
+      - name: Set up Python
         uses: actions/setup-python@v6
         with:
           python-version: "3.12"
           cache: pip
 
-      - name: 安装 Python 依赖
+      - name: Install Python dependencies
         run: python -m pip install -r requirements.txt
 
-      - name: 运行基础数值实验
+      - name: Run numerical experiments
         run: |
           python -m compileall -q code
           python code/grid_search_intro.py
@@ -63,25 +63,25 @@ jobs:
           python code/logistic_gradient_check.py
           python code/polynomial_comparison.py
 
-      - name: 安装并检查中文绘图字体
+      - name: Install and check CJK fonts
         run: |
           sudo apt-get update
           sudo apt-get install -y fonts-noto-cjk fontconfig
           fc-cache -f
           fc-list :lang=zh family | grep -F "Noto Sans CJK SC"
 
-      - name: 安装原生 MATLAB 与工具箱
+      - name: Set up MATLAB and toolboxes
         uses: matlab-actions/setup-matlab@v3
         with:
           release: R2026bU1
           products: Statistics_and_Machine_Learning_Toolbox Optimization_Toolbox
 
-      - name: 使用 MATLAB 拟合模型并生成科研图
+      - name: Generate MATLAB figures
         uses: matlab-actions/run-command@v3
         with:
           command: run('code/matlab/run_all_figures.m')
 
-      - name: 验证 MATLAB 输出
+      - name: Check MATLAB outputs
         run: |
           test -s figures/svm/matlab_svm_diagnostics.pdf
           test -s figures/svm/matlab_svm_diagnostics.fig
@@ -94,7 +94,7 @@ jobs:
           cat figures/svm/matlab_version.txt
           cat figures/svm/matlab_svm_metrics.csv
 
-      - name: 使用 XeLaTeX 与 Biber 编译
+      - name: Build with XeLaTeX and Biber
         uses: xu-cheng/latex-action@v4
         with:
           root_file: main.tex
@@ -103,10 +103,10 @@ jobs:
           latexmk_use_xelatex: true
           extra_system_packages: "fonts-noto-cjk fonts-dejavu-core fonts-texgyre"
 
-      - name: 检查 PDF 是否生成
+      - name: Check PDF
         run: test -s main.pdf
 
-      - name: 保存可下载的 PDF
+      - name: Upload PDF
         uses: actions/upload-artifact@v6
         with:
           name: Machine-Learning-PDF
@@ -114,7 +114,7 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
-      - name: 保存 MATLAB 图形与结果
+      - name: Upload MATLAB figures
         uses: actions/upload-artifact@v6
         with:
           name: MATLAB-Figures
@@ -123,7 +123,7 @@ jobs:
           retention-days: 30
 
   publish:
-    name: 同步已验证的 PDF 与 MATLAB 结果
+    name: Publish PDF and MATLAB figures
     needs: build
     if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-24.04
@@ -141,19 +141,19 @@ jobs:
         with:
           name: MATLAB-Figures
           path: figures
-      - name: 同步构建产物
+      - name: Publish build outputs
         run: |
           git fetch origin main
           if [ "$(git rev-parse origin/main)" != "$GITHUB_SHA" ]; then
-            echo "main 已有更新，跳过旧构建的发布。"
+            echo "Main has changed. Skipping outdated build."
             exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -- main.pdf figures/svm/matlab_svm_diagnostics.pdf figures/svm/matlab_svm_metrics.csv figures/svm/matlab_version.txt figures/chapters/*.pdf
           if git diff --cached --quiet; then
-            echo "构建产物未变化。"
+            echo "No changes to build outputs."
             exit 0
           fi
-          git commit -m "文档：自动更新 MATLAB 图形及 PDF [skip ci]"
+          git commit -m "Update PDF and MATLAB figures [skip ci]"
           git push origin HEAD:main
