@@ -15,3 +15,7 @@ uv run --python 3.13 --with-requirements code/robustness/cats_dogs/requirements.
 默认结果 results/ellipsoid_copt_all_seed42/，拒绝覆盖。可用 --per-class 250 --folds 2 --C 100 --alpha .25 --shrinkage .1 --bootstrap 200 做小规模验证。新增测试扰动缓存会占用磁盘；复跑可复用。完整增强模型求解规模更大，实际运行时间和许可证限制需本机验证。
 
 输出 overall.csv（干净、中等扰动均值、额外扰动均值、最差条件）、image_robustness.csv、paired_comparison.csv、paired_aggregate.csv、validation_folds.csv、validation_summary.csv、selected.json、predictions.csv、split.csv、metadata.json、severity_curves 与 threshold_comparison 的 PNG/PDF。
+
+## 第三阶段
+
+见 [多椭球及 Oxford 外部验证](MULTI.md)。
