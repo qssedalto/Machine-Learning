@@ -17,43 +17,68 @@ uv run --python 3.13 \
 
 首次运行会下载 ResNet-18 权重。程序自动选择 Apple GPU 或 CPU，并保存提取后的特征。若默认结果目录已有实验文件，可添加 \texttt{--output results/demo} 使用新目录。完整实验使用五折验证选择参数。
 
-\subsection{核心分类程序}
+\subsection{程序组成}
 
-下面是实验中的核心求解函数。普通支持向量机只需令 \texttt{rho=0}；加入扰动保护时，\texttt{rho} 控制保护程度，\texttt{A} 描述特征的变化方向。这里的输入是已经处理好的特征矩阵和猫狗标签（$-1$ 表示猫，$1$ 表示狗）。
+本章直接引用仓库中的正式 Python 源文件，不再另写简化版本。程序分为图片处理、模型求解、训练测试和外部数据验证几部分。以下代码均可在前面给出的完整实验目录中找到；运行时须保留该目录下的全部 Python 文件。
 
-\begin{lstlisting}
-import cvxpy as cp
-import numpy as np
+\subsection{图片读取、特征提取与并行处理}
 
-def train_svm(X, y, C, rho=0, A=None):
-    n, d = X.shape
-    w = cp.Variable(d)
-    b = cp.Variable()
-    xi = cp.Variable(n, nonneg=True)
+\texttt{deep\_features.py}：读取压缩包中的图片，生成噪声、模糊和遮挡版本，调用已经训练好的 ResNet-18，将每张图片转为 512 个数字，并保存结果。程序也支持 Apple GPU 批量计算和 CPU 多线程预处理。
 
-    penalty = cp.norm(w if A is None else A.T @ w, 2)
-    weights = np.where(
-        y == 1, 0.5 / np.sum(y == 1),
-        0.5 / np.sum(y == -1)
-    )
-    objective = cp.Minimize(
-        0.5 * cp.sum_squares(w) + C * (weights @ xi)
-    )
-    constraints = [
-        cp.multiply(y, X @ w + b)
-        >= 1 - xi + rho * penalty
-    ]
-    problem = cp.Problem(objective, constraints)
-    problem.solve(solver="COPT")
-    if problem.status != cp.OPTIMAL:
-        raise RuntimeError(problem.status)
-    return w.value, float(b.value)
+\lstinputlisting[caption={图片处理与特征提取：完整源文件},label={lst:16-deep-features}]{code/robustness/cats_dogs/deep_features.py}
 
-def predict(X, w, b):
-    return np.where(X @ w + b >= 0, 1, -1)
-\end{lstlisting}
+\subsection{普通与鲁棒支持向量机}
 
-这是完整程序中求解部分的简化写法，正式实验还包含图片读取、参数选择、结果保存等步骤，直接运行上一节命令即可。
+\texttt{robust\_model.py}：使用 CVXPY 建立分类问题，由 COPT 求解。普通模型不增加扰动保护；鲁棒模型考虑图片特征变化后的分类效果。
+
+\lstinputlisting[caption={支持向量机求解：完整源文件},label={lst:16-robust-model}]{code/robustness/cats_dogs/robust_model.py}
+
+\subsection{降维与训练数据准备}
+
+下面是 \texttt{multi\_study.py} 中第五代实验直接调用的 \texttt{prepare} 函数。它在训练数据上完成降维、标准化，并准备加入扰动的训练样本。
+
+\lstinputlisting[firstline=26,lastline=46,firstnumber=26,caption={训练数据准备：原文件中的函数},label={lst:16-prepare}]{code/robustness/cats_dogs/multi_study.py}
+
+\subsection{模型训练与实验主程序}
+
+\texttt{deep\_study.py}：将图片分成训练集和测试集，选择模型参数，训练四种支持向量机，计算正确率并保存表格、图片及模型参数。这是完整 Kaggle 实验的入口。
+
+\lstinputlisting[caption={Kaggle 实验主程序：完整源文件},label={lst:16-deep-study}]{code/robustness/cats_dogs/deep_study.py}
+
+\subsection{其他图片扰动与传统特征}
+
+\texttt{severity\_data.py}：生成不同程度的噪声、模糊、遮挡和 JPEG 压缩图片。主程序使用其中的扰动生成函数。
+
+\lstinputlisting[caption={其他图片扰动：完整源文件},label={lst:16-severity}]{code/robustness/cats_dogs/severity_data.py}
+
+\texttt{fused\_features.py}：保留前几代实验使用的形状、纹理与颜色特征，也提供共同的中等扰动定义。
+
+\lstinputlisting[caption={传统图像特征：完整源文件},label={lst:16-fused}]{code/robustness/cats_dogs/fused_features.py}
+
+\subsection{另一套数据的验证程序}
+
+\texttt{deep\_oxford.py}：直接读取 Kaggle 实验保存的模型，在 Oxford-IIIT Pet 图片上测试，不重新训练。以下是完整的外部验证入口；本章暂不列出尚未确认的深度特征外部实验结果。
+
+\lstinputlisting[caption={Oxford 外部验证：完整源文件},label={lst:16-deep-oxford}]{code/robustness/cats_dogs/deep_oxford.py}
+
+\subsection{其余程序与早期版本}
+
+完整实验目录还包括以下文件。它们提供共同的读取、评价、绘图功能，或用于运行前几代实验；这里不重复列出所有旧代码，直接在 \href{https://github.com/qssedalto/Machine-Learning/tree/main/code/robustness/cats_dogs}{仓库实验目录} 中查看。
+
+\begin{tabularx}{\linewidth}{@{}lX@{}}
+\toprule
+文件 & 用途\\
+\midrule
+\texttt{experiment.py} & 第一代 HOG 与 SVM 实验、结果统计和 CSV 保存\\
+\texttt{kaggle\_data.py} & Kaggle 数据读取与缓存\\
+\texttt{study.py} & 第二代特征融合实验及通用绘图\\
+\texttt{ellipsoid\_study.py} & 第三代椭球实验与统计区间计算\\
+\texttt{multi\_model.py} & 多椭球模型求解\\
+\texttt{multi\_study.py} & 第四代多椭球实验\\
+\texttt{external\_oxford.py} & 传统特征外部验证和重复图片筛查\\
+\texttt{test\_*.py} & 检查数据处理与程序功能\\
+\bottomrule
+\end{tabularx}
 
 \subsection{实验结果}
 
