@@ -2,6 +2,7 @@
 import argparse
 import csv
 import json
+from time import perf_counter
 from pathlib import Path
 
 import cvxpy as cp
@@ -58,7 +59,7 @@ def load_data(root, per_class, seed):
     return np.asarray(X), np.asarray(y), np.asarray(names), skipped
 
 
-def fit_svm(X, y, C, rho):
+def fit_svm(X, y, C, rho, solver="CLARABEL", verbose=False):
     # min 1/2 ||w||^2 + C/n sum(xi)
     # y_i (w^T x_i + b) >= 1 - xi_i + rho ||w||_2
     n, d = X.shape
@@ -71,9 +72,11 @@ def fit_svm(X, y, C, rho):
         cp.Minimize(0.5 * cp.sum_squares(w) + C * cp.sum(xi) / n),
         [margin >= 1 - xi + rho * t, cp.norm(w, 2) <= t],
     )
-    problem.solve(solver=cp.CLARABEL)
+    start = perf_counter()
+    problem.solve(solver=solver, verbose=verbose)
+    elapsed = perf_counter() - start
     if problem.status != cp.OPTIMAL:
-        raise RuntimeError(f"Solver status: {problem.status}")
+        raise RuntimeError(f"{solver} status: {problem.status}")
     weights = np.asarray(w.value).ravel()
     bias = float(b.value)
     residual = float(np.max(1 - xi.value + rho * np.linalg.norm(weights)
@@ -85,7 +88,10 @@ def fit_svm(X, y, C, rho):
         "objective": float(problem.value),
         "weight_norm": float(np.linalg.norm(weights)),
         "max_margin_constraint_violation": max(0.0, residual),
-        "solver": "CLARABEL",
+        "solver": problem.solver_stats.solver_name,
+        "wall_time_seconds": elapsed,
+        "solver_time_seconds": problem.solver_stats.solve_time,
+        "solver_iterations": problem.solver_stats.num_iters,
     }
 
 
@@ -123,7 +129,7 @@ def run(X, y, names, skipped, args):
     train = scaler.fit_transform(train)
     test = scaler.transform(test)
     y_train, y_test = y[idx_train], y[idx_test]
-    models = {name: fit_svm(train, y_train, args.C, rho)
+    models = {name: fit_svm(train, y_train, args.C, rho, args.solver, args.verbose_solver)
               for name, rho in (("SVM", 0.0), ("Robust SVM", args.rho))}
     args.output.mkdir(parents=True, exist_ok=True)
     out = args.output
@@ -191,6 +197,7 @@ def run(X, y, names, skipped, args):
     metadata = {
         "dataset": "synthetic smoke test" if args.smoke else "Oxford-IIIT Pet",
         "seed": args.seed, "C": args.C, "training_radius": args.rho,
+        "requested_solver": args.solver, "cvxpy_version": cp.__version__,
         "input_dimension": int(X.shape[1]), "pca_dimension": k,
         "pca_explained_variance_ratio_sum": float(pca.explained_variance_ratio_.sum()),
         "n_train": len(idx_train), "n_test": len(idx_test),
@@ -214,6 +221,9 @@ def main():
     parser.add_argument("--C", type=float, default=10.0)
     parser.add_argument("--rho", type=float, default=0.5)
     parser.add_argument("--repeats", type=int, default=20)
+    parser.add_argument("--solver", type=str.upper, choices=["CLARABEL", "COPT"],
+                        default="CLARABEL")
+    parser.add_argument("--verbose-solver", action="store_true")
     parser.add_argument("--smoke", action="store_true",
                         help="Use synthetic features for a solver/pipeline check only")
     args = parser.parse_args()
@@ -221,8 +231,14 @@ def main():
             or not np.isfinite(args.C) or not np.isfinite(args.rho)
             or args.C <= 0 or args.rho < 0 or args.seed < 0):
         parser.error("Invalid sample count, components, repeats, C, rho or seed")
+    if args.solver not in cp.installed_solvers():
+        parser.error(f"{args.solver} is not installed. For COPT install coptpy "
+                     "and configure a valid license if required.")
     if args.output is None:
-        args.output = base / "results" / ("smoke" if args.smoke else "pets")
+        kind = "smoke" if args.smoke else "pets"
+        if args.solver != "CLARABEL":
+            kind += "_" + args.solver.lower()
+        args.output = base / "results" / kind
     if args.smoke:
         rng = np.random.default_rng(args.seed)
         y = np.repeat([-1, 1], 50)

@@ -33,7 +33,7 @@ $$
 y_i(w^\top z_i+b)\ge1-\xi_i+\rho\|w\|_2,\qquad \xi_i\ge0.
 $$
 
-引入辅助变量 $t\ge\|w\|_2$ 后，使用 CVXPY 建立带二阶锥约束的凸二次优化问题，调用 CLARABEL 求解器。两模型目标函数和数据相同，普通 SVM 取 $\rho=0$，鲁棒 SVM 默认 $\rho=0.5$，两者均固定 $C=10$（平均 hinge 损失的系数，与库中按损失求和的 C 定义不同）。这些是预先指定的初始实验参数，不从测试集挑选最优值。
+引入辅助变量 $t\ge\|w\|_2$ 后，使用 CVXPY 建立带二阶锥约束的凸二次优化问题，可调用 CLARABEL 或 COPT 求解器（默认 CLARABEL）。两模型目标函数和数据相同，普通 SVM 取 $\rho=0$，鲁棒 SVM 默认 $\rho=0.5$，两者均固定 $C=10$（平均 hinge 损失的系数，与库中按损失求和的 C 定义不同）。这些是预先指定的初始实验参数，不从测试集挑选最优值。
 
 ## 3. 运行
 
@@ -63,11 +63,23 @@ uv run --python 3.12 --with-requirements code/robustness/cats_dogs/requirements.
 
 可用 --data 指定其他数据目录；--per-class、--components、--C、--rho、--seed 与 --repeats 可调整实验。数据和输出默认不提交到 Git。
 
+### 使用 COPT
+
+COPT 支持二阶锥规划；CVXPY 通过可选依赖 coptpy 调用它，不改变模型、数据划分或超参数。
+
+```bash
+uv run --python 3.12 --with-requirements code/robustness/cats_dogs/requirements.txt --with coptpy python code/robustness/cats_dogs/experiment.py --solver COPT --smoke --verbose-solver
+```
+
+真实数据运行时去掉 --smoke。需要有效许可证时，按照 [COPT 官方发布页](https://github.com/COPT-Public/COPT-Release) 配置；不要将许可证文件提交到 Git。COPT 未安装或求解失败时直接报告错误，不自动切换到 CLARABEL。
+
+COPT 默认结果分别保存在 results/smoke_copt/、results/pets_copt/，不覆盖原 CLARABEL 实验。metadata.json 记录实际求解器、目标值、约束残差、求解器耗时（若接口提供）和包含 CVXPY 转换开销的 wall time。比较求解器时保持相同数据和参数；耗时应重复测量，不应根据单次运行判断速度优势。
+
 ## 4. 测试与鲁棒性分析
 
 - 干净测试集：准确率、平衡准确率、以狗为正类的精确率与召回率、宏平均 F1 和混淆矩阵。
 - 随机特征扰动：在标准化 PCA 空间内，分别取 L2 半径 0、0.25、0.5、1、2，每个半径重复 20 次；两个模型共享相同的扰动，实现配对比较。
-- 最坏情形：对每个测试样本计算 $y_i(w^	op z_i+b)-r|w|_2$。严格大于零则保证其在半径 $r$ 内分类正确。零间隔按未通过证书处理。
+- 最坏情形：对每个测试样本计算 $y_i(w^\top z_i+b)-r\|w\|_2$。严格大于零则保证其在半径 $r$ 内分类正确。零间隔按未通过证书处理。
 - 随机扰动准确率的标准差描述固定测试集上的扰动重复波动，不是独立数据抽样的置信区间。
 
 | 输出 | 内容 |
