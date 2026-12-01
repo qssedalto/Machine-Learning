@@ -20,16 +20,17 @@ def archive_hash(path):
         return hashlib.file_digest(f, "sha256").hexdigest()
 
 
-def load_kaggle(path, cache_dir, per_class, seed, features):
+def load_kaggle(path, cache_dir, per_class, seed, features, *,
+                feature_version=FEATURE_VERSION, dimension=1764):
     print(f"Checking archive: {path.name}", flush=True)
     digest = archive_hash(path)
     key = hashlib.sha256(
-        f"{digest}:{FEATURE_VERSION}:{PIL.__version__}:{skimage.__version__}".encode()
+        f"{digest}:{feature_version}:{PIL.__version__}:{skimage.__version__}".encode()
     ).hexdigest()
     cache_dir.mkdir(parents=True, exist_ok=True)
     cache = cache_dir / f"kaggle-{key}.npz"
     if cache.exists():
-        print(f"Loading cached HOG features: {cache.name}", flush=True)
+        print(f"Loading cached features: {cache.name}", flush=True)
         with np.load(cache, allow_pickle=False) as saved:
             X, y, names, skipped = (saved[k] for k in ("X", "y", "names", "skipped"))
     else:
@@ -49,11 +50,11 @@ def load_kaggle(path, cache_dir, per_class, seed, features):
                 members[normalized] = (info, label)
             if not members:
                 raise ValueError("No labeled cat.N.jpg or dog.N.jpg files; use train.zip, not test1.zip")
-            X = np.empty((len(members), 1764), dtype=np.float32)
+            X = np.empty((len(members), dimension), dtype=np.float32)
             y = np.empty(len(members), dtype=np.int8)
             names, skipped = [], []
             for name, (info, label) in tqdm(sorted(members.items()),
-                                           desc="Extracting HOG features", unit="image"):
+                                           desc=f"Extracting {feature_version}", unit="image"):
                 # Archive I/O and CRC failures are not silently ignored.
                 raw = archive.read(info)
                 try:
@@ -61,7 +62,7 @@ def load_kaggle(path, cache_dir, per_class, seed, features):
                 except (OSError, ValueError, PIL.Image.DecompressionBombError):
                     skipped.append(name)
                     continue
-                if vector.shape != (1764,) or not np.isfinite(vector).all():
+                if vector.shape != (dimension,) or not np.isfinite(vector).all():
                     raise ValueError(f"Unexpected HOG vector for {name}")
                 i = len(names)
                 X[i], y[i] = vector, label
@@ -77,7 +78,7 @@ def load_kaggle(path, cache_dir, per_class, seed, features):
             temp.replace(cache)
         finally:
             temp.unlink(missing_ok=True)
-        print(f"Saved HOG cache: {cache.name}", flush=True)
+        print(f"Saved feature cache: {cache.name}", flush=True)
 
     if per_class:
         rng = np.random.default_rng(seed)
