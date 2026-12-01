@@ -2,72 +2,55 @@
 
 本章用 Python 完成一个猫狗分类程序。实验使用 Kaggle Dogs vs. Cats 的 25000 张带标签图片，其中 20000 张用于训练，5000 张用于测试。程序先用已经训练好的 ResNet-18 提取图片特征，再用 PCA 将特征从 512 维降到 80 维，最后由 COPT 求解支持向量机。加入噪声、模糊和遮挡后，再检查分类效果。
 
-\subsection{程序运行}
-
-完整程序及数据准备说明见 \href{https://github.com/qssedalto/Machine-Learning/tree/main/code/robustness/cats_dogs}{GitHub 实验目录}。在仓库根目录下，将 Kaggle 的 \texttt{train.zip} 放到 \nolinkurl{code/robustness/cats_dogs/data/kaggle/}，安装 uv 后执行：
-
-\begin{lstlisting}[language=bash]
-cd code/robustness/cats_dogs
-uv run --python 3.13 \
-  --with-requirements requirements.txt \
-  --with torch --with torchvision --with coptpy \
-  python deep_study.py \
-  --kaggle-zip data/kaggle/train.zip
-\end{lstlisting}
-
-首次运行会下载 ResNet-18 权重。程序自动选择 Apple GPU 或 CPU，并保存提取后的特征。若默认结果目录已有实验文件，可添加 \texttt{--output results/demo} 使用新目录。完整实验使用五折验证选择参数。
-
 \subsection{程序组成}
-
-以下直接引用最新版的全部 Python 源文件，包括主程序、辅助程序、测试程序及实验图片导出程序。前四代代码归档于 \texttt{legacy/}，不再列入正文，最新版运行不依赖旧代码。
 
 \subsection{图片读取与特征提取}
 
 读取图片、调用 ResNet-18、并行处理并保存特征。
 
-\lstinputlisting[caption={\texttt{deep\_features.py}：完整源文件}]{code/robustness/cats_dogs/deep_features.py}
+\lstinputlisting[caption={\texttt{deep\_features.py}}]{code/robustness/cats_dogs/deep_features.py}
 
 \subsection{图像扰动与数据检查}
 
 生成噪声、模糊和遮挡，检查数据及重复图片。
 
-\lstinputlisting[caption={\texttt{image\_data.py}：完整源文件}]{code/robustness/cats_dogs/image_data.py}
+\lstinputlisting[caption={\texttt{image\_data.py}}]{code/robustness/cats_dogs/image_data.py}
 
 \subsection{降维与训练数据准备}
 
 在训练集上完成降维、标准化和数据增强。
 
-\lstinputlisting[caption={\texttt{training\_data.py}：完整源文件}]{code/robustness/cats_dogs/training_data.py}
+\lstinputlisting[caption={\texttt{training\_data.py}}]{code/robustness/cats_dogs/training_data.py}
 
 \subsection{支持向量机求解}
 
 建立分类问题并调用 COPT 求解。
 
-\lstinputlisting[caption={\texttt{robust\_model.py}：完整源文件}]{code/robustness/cats_dogs/robust_model.py}
+\lstinputlisting[caption={\texttt{robust\_model.py}}]{code/robustness/cats_dogs/robust_model.py}
 
 \subsection{结果统计与保存}
 
 计算正确率与统计区间，保存表格和图形。
 
-\lstinputlisting[caption={\texttt{evaluation.py}：完整源文件}]{code/robustness/cats_dogs/evaluation.py}
+\lstinputlisting[caption={\texttt{evaluation.py}}]{code/robustness/cats_dogs/evaluation.py}
 
 \subsection{模型训练与测试主程序}
 
 运行 Kaggle 实验，训练和比较四种模型。
 
-\lstinputlisting[caption={\texttt{deep\_study.py}：完整源文件}]{code/robustness/cats_dogs/deep_study.py}
+\lstinputlisting[caption={\texttt{deep\_study.py}}]{code/robustness/cats_dogs/deep_study.py}
 
 \subsection{另一套数据的验证程序}
 
 读取已保存的模型，在 Oxford 图片上测试。
 
-\lstinputlisting[caption={\texttt{deep\_oxford.py}：完整源文件}]{code/robustness/cats_dogs/deep_oxford.py}
+\lstinputlisting[caption={\texttt{deep\_oxford.py}}]{code/robustness/cats_dogs/deep_oxford.py}
 
 \subsection{程序测试}
 
 检查图片处理、并行顺序、缓存和训练数据准备。
 
-\lstinputlisting[caption={\texttt{test\_deep\_study.py}：完整源文件}]{code/robustness/cats_dogs/test_deep_study.py}
+\lstinputlisting[caption={\texttt{test\_deep\_study.py}}]{code/robustness/cats_dogs/test_deep_study.py}
 
 \subsection{实验结果}
 
@@ -218,75 +201,3 @@ uv run --python 3.13 \
 }{}
 
 \lstinputlisting[caption={真实图片及预测结果导出程序}]{code/robustness/cats_dogs/export_examples.py}
-
-\subsection{Apple M4 芯片与程序加速}
-
-本次实验在配有 16 GB 统一内存的 Apple M4 Mac mini 上运行。标准 M4 配有 10 核 CPU（4 个性能核心和 6 个能效核心）、10 核 GPU、16 核神经网络引擎，内存带宽为 120 GB/s。统一内存由 CPU 和 GPU 共用，但张量创建、设备转换、同步等仍有开销，不能把带宽直接当成程序实测速率。硬件资料见 \href{https://support.apple.com/en-ca/121555}{Apple 技术规格}。
-
-\begin{figure}[!htbp]\centering
-\begin{tikzpicture}[every node/.style={font=\small,align=center},
- block/.style={draw=accent,rounded corners=2pt,fill=pale,minimum height=1.05cm,text width=3.0cm}]
-\node[block] (zip) at (0,0) {外置 SSD\\压缩图片};
-\node[block] (cpu) at (4.0,0) {CPU 八个工作线程\\读取、解码、变换};
-\node[block] (queue) at (8.0,0) {有界预取队列\\最多约六批};
-\node[block] (gpu) at (8.0,-2) {M4 GPU / MPS\\每批 256 个图像版本};
-\node[block] (cache) at (4.0,-2) {512 维特征\\内存及缓存文件};
-\node[block] (opt) at (0,-2) {CPU\\PCA、COPT 求解};
-\draw[->,thick,accent] (zip)--(cpu);
-\draw[->,thick,accent] (cpu)--(queue);
-\draw[->,thick,accent] (queue)--(gpu);
-\draw[->,thick,accent] (gpu)--(cache);
-\draw[->,thick,accent] (cache)--(opt);
-\end{tikzpicture}
-\caption{程序在 Apple M4 上的任务分工示意。}
-\end{figure}
-
-程序的加速主要来自以下几项。
-
-\begin{enumerate}
-\item GPU 批量提取特征。PyTorch 使用 MPS 后端把 ResNet-18 的计算交给 GPU，每次处理 256 个图像版本，减少逐张调用的开销。MPS 使用的是 GPU，不是神经网络引擎，详见 \href{https://docs.pytorch.org/docs/stable/notes/mps.html}{PyTorch MPS 文档}。
-\item CPU 与 GPU 同时工作。8 个工作线程提前读取图片、解码并加入扰动；GPU 处理当前批次时，CPU 准备下一批。预取队列限制待处理数据规模，避免无限积累图片。
-\item 关闭不必要的梯度记录。ResNet-18 只负责提取特征，参数不再更新；使用 \texttt{inference\_mode}，保留单精度计算。
-\item 减少重复读取。可将压缩 ZIP 读入内存，是否启用该选项在现存元数据中没有记录；提取后的 512 维特征保存为缓存，相同配置再次运行时可直接加载。
-\item PCA 将特征降为 80 维，减少后续分类问题的规模；COPT 求解和交叉验证仍在 CPU 上执行。当前未使用 Neural Engine，也未开启半精度或关闭 MPS 内存保护。
-\end{enumerate}
-
-实验元数据中可核实的运行参数为：
-
-\begin{lstlisting}[language=bash]
---device mps --workers 8 --batch-size 256 \
---prefetch-batches 6
-\end{lstlisting}
-
-\begin{table}[!htbp]\centering
-\caption{M4 特征提取耗时（文稿转录，原始日志未找到）}
-\begin{tabular}{lr}
-\toprule
-项目 & 转录值\\
-\midrule
-测试图片数 & 5000\\
-处理图像版本数 & 40000\\
-特征提取总耗时 & 90.90 s\\
-处理速度 & 440.0 个图像版本/s\\
-批量推理及传输 & 90.64 s\\
-主线程等待预处理 & 0.19 s\\
-结束时 MPS 已分配内存 & 0.04 GiB\\
-结束时 MPS 驱动内存 & 4.80 GiB\\
-\bottomrule
-\end{tabular}
-\end{table}
-
-若文稿转录无误，等待预处理时间约占 0.21\%，该阶段主要耗在推理及传输。这不是 GPU 利用率；驱动内存也不是峰值内存。原始 stdout/stderr 未在项目中找到，不能独立核验这些转录值。机器可读验证 CSV 则记录了五折各 24 次求解的墙钟时间之和，合计 172.124 秒；它不包括 PCA、评分和读写，不能等同于完整交叉验证耗时。由于未记录同一 ResNet-18 任务在纯 CPU 或优化前的同条件耗时，不能计算可靠的加速倍数。若要比较，应保持相同图片、模型、批量精度和条件，使用新的独立缓存目录分别测量 CPU 和 MPS，重复取中位数。
-
-\begin{figure}[!htbp]\centering
-\includegraphics[width=.97\linewidth]{figures/chapters/16_m4_timing.pdf}
-\caption{左：文稿转录的特征提取耗时；右：已核验 CSV 中的五折求解耗时。}\label{fig:16-m4}
-\end{figure}
-
-\subsection{MATLAB 绘图程序}
-
-下面两个 MATLAB 程序使用已经核验的汇总统计表以及注明来源的计时记录，绘制准确率、混淆矩阵、ROC、扰动、历史对照、配对区间和耗时图。数据文件保存在 \nolinkurl{code/matlab/chapter16_data/}，无须下载原图或重新训练模型。
-
-\lstinputlisting[language=Matlab,caption={MATLAB 实验结果与性能绘图完整源码}]{code/matlab/plot_cats_dogs_results.m}
-
-\lstinputlisting[language=Matlab,caption={MATLAB 详细实验统计绘图完整源码}]{code/matlab/plot_cats_dogs_verified.m}
