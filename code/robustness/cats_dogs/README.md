@@ -8,6 +8,8 @@
 
 灰度图等比例缩放并填充至 64×64（4096 个像素），提取 1764 维 HOG 特征，再使用 PCA 降至 40 维并标准化。PCA 与标准化参数只在训练集拟合，测试集仅作变换。
 
+另支持 [Kaggle Dogs vs. Cats](https://www.kaggle.com/competitions/dogs-vs-cats/data) 的原始 train.zip（最多 25,000 张有标签图像）。直接读取 ZIP，无需解压。test1.zip 无公开标签，sampleSubmission.csv 仅为提交模板，两者不用于本次独立测试集评价。
+
 ## 2. 模型
 
 普通软间隔 SVM：
@@ -40,7 +42,7 @@ $$
 从仓库根目录运行（使用 uv，无需修改教材的 Python 环境）：
 
 ```bash
-uv run --python 3.12 --with-requirements code/robustness/cats_dogs/requirements.txt python code/robustness/cats_dogs/experiment.py --smoke
+uv run --python 3.13 --with-requirements code/robustness/cats_dogs/requirements.txt python code/robustness/cats_dogs/experiment.py --smoke
 ```
 
 上面的命令仅使用合成特征检查代码、求解器和结果输出，不能作为猫狗分类的实验数据。
@@ -58,7 +60,7 @@ code/robustness/cats_dogs/data/
 运行真实实验：
 
 ```bash
-uv run --python 3.12 --with-requirements code/robustness/cats_dogs/requirements.txt python code/robustness/cats_dogs/experiment.py
+uv run --python 3.13 --with-requirements code/robustness/cats_dogs/requirements.txt python code/robustness/cats_dogs/experiment.py
 ```
 
 可用 --data 指定其他数据目录；--per-class、--components、--C、--rho、--seed 与 --repeats 可调整实验。数据和输出默认不提交到 Git。
@@ -68,12 +70,24 @@ uv run --python 3.12 --with-requirements code/robustness/cats_dogs/requirements.
 COPT 支持二阶锥规划；CVXPY 通过可选依赖 coptpy 调用它，不改变模型、数据划分或超参数。
 
 ```bash
-uv run --python 3.12 --with-requirements code/robustness/cats_dogs/requirements.txt --with coptpy python code/robustness/cats_dogs/experiment.py --solver COPT --smoke --verbose-solver
+uv run --python 3.13 --with-requirements code/robustness/cats_dogs/requirements.txt --with coptpy python code/robustness/cats_dogs/experiment.py --solver COPT --smoke --verbose-solver
 ```
 
 真实数据运行时去掉 --smoke。需要有效许可证时，按照 [COPT 官方发布页](https://github.com/COPT-Public/COPT-Release) 配置；不要将许可证文件提交到 Git。COPT 未安装或求解失败时直接报告错误，不自动切换到 CLARABEL。
 
 COPT 默认结果分别保存在 results/smoke_copt/、results/pets_copt/，不覆盖原 CLARABEL 实验。metadata.json 记录实际求解器、目标值、约束残差、求解器耗时（若接口提供）和包含 CVXPY 转换开销的 wall time。比较求解器时保持相同数据和参数；耗时应重复测量，不应根据单次运行判断速度优势。
+
+### 使用 Kaggle 的 train.zip
+
+将已经下载的 train.zip 放到任意本地位置，不需要重新下载。以下示例假设文件在实验的 data/kaggle/ 目录：
+
+```bash
+uv run --python 3.13 --with-requirements code/robustness/cats_dogs/requirements.txt --with coptpy python code/robustness/cats_dogs/experiment.py --kaggle-zip code/robustness/cats_dogs/data/kaggle/train.zip --solver COPT
+```
+
+默认使用全部可读取的有标签图像，预计 20,000 张训练、5,000 张测试；损坏图片过滤后以实际样本数为准。可加 --per-class 1000 进行小规模求解检查（首次仍会缓存整个 ZIP 的 HOG 特征）。特征缓存位于 data/feature_cache/，按 ZIP SHA-256、特征配置及库版本区分；PCA 与标准化仍须在每次训练集上重新拟合。默认输出为 results/kaggle_copt/，小规模实验另存为 results/kaggle_1000_per_class_copt/。
+
+首次特征提取显示进度条，随后输出 PCA、求解、扰动评价阶段的进度。完整数据的 COPT 求解可能需要支持相应模型规模的许可证；不自动降级到其他求解器。请遵守竞赛的非商业研究和禁止擅自重新发布图片的条款，不上传 ZIP 或原图。
 
 ## 4. 测试与鲁棒性分析
 
@@ -89,7 +103,11 @@ COPT 默认结果分别保存在 results/smoke_copt/、results/pets_copt/，不�
 | robustness.csv | 扰动准确率均值、标准差及最坏情形认证准确率 |
 | metadata.json | 参数、PCA 解释方差、求解状态、约束残差 |
 | confusion_matrices.png | 两个模型的混淆矩阵 |
-| robustness.png | 性能随扰动半径的变化 |
+| robustness.png / .pdf | 性能随扰动半径的变化 |
+| roc.png / .pdf | ROC 曲线及 AUC |
+| predictions.csv | 两模型逐样本决策分数与预测 |
+
+混淆矩阵也输出 PDF，clean_metrics.csv 增加 ROC-AUC 与特异度。
 
 真实结果保存在 results/pets/；合成测试单独保存在 results/smoke/。本阶段只讨论标准化低维特征上的 L2 扰动，不声称能抵抗原始像素空间攻击、错误标签或异常值，也不预设鲁棒模型一定提高准确率。实际实验数据生成之前不填写任何准确率。
 

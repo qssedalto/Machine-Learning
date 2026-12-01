@@ -5,3 +5,4 @@ Pillow>=10,<13
 cvxpy>=1.6,<2
 clarabel>=0.10,<1
 matplotlib>=3.9,<4
+tqdm>=4.66,<5
