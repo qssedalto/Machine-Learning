@@ -80,6 +80,12 @@ $$
 | 14 | [K-means 的统计解释与模型评价](chapters/kmeans_evaluation.tex) | 如何判断发现的群体是否具有意义？ |
 | 15 | [K 近邻算法与距离度量](chapters/knn.tex) | 如果不估计全局参数，仅凭邻居能否完成预测？ |
 
+### 第五部分 · Python 编程实践
+
+| 章节 | 主题 | 程序 |
+|---|---|---|
+| 16 | [猫狗图像分类实验](chapters/cats_dogs_experiment.tex) | [完整实验代码与运行说明](code/robustness/cats_dogs/DEEP.md) |
+
 *To be continued...*
 
 ## 📐 让数学变得可见

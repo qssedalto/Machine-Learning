@@ -1,0 +1,77 @@
+\section{Python 编程实践：猫狗图像分类}\label{ch:cats-dogs-experiment}
+
+本章用 Python 完成一个猫狗分类程序。实验使用 Kaggle Dogs vs. Cats 的 25000 张带标签图片，其中 20000 张用于训练，5000 张用于测试。程序先用已经训练好的 ResNet-18 提取图片特征，再用 PCA 将特征从 512 维降到 80 维，最后由 COPT 求解支持向量机。加入噪声、模糊和遮挡后，再检查分类效果。
+
+\subsection{程序运行}
+
+完整程序及数据准备说明见 \href{https://github.com/qssedalto/Machine-Learning/tree/main/code/robustness/cats_dogs}{GitHub 实验目录}。在仓库根目录下，将 Kaggle 的 \texttt{train.zip} 放到 \nolinkurl{code/robustness/cats_dogs/data/kaggle/}，安装 uv 后执行：
+
+\begin{lstlisting}[language=bash]
+cd code/robustness/cats_dogs
+uv run --python 3.13 \
+  --with-requirements requirements.txt \
+  --with torch --with torchvision --with coptpy \
+  python deep_study.py \
+  --kaggle-zip data/kaggle/train.zip
+\end{lstlisting}
+
+首次运行会下载 ResNet-18 权重。程序自动选择 Apple GPU 或 CPU，并保存提取后的特征。若默认结果目录已有实验文件，可添加 \texttt{--output results/demo} 使用新目录。完整实验使用五折验证选择参数。
+
+\subsection{核心分类程序}
+
+下面是实验中的核心求解函数。普通支持向量机只需令 \texttt{rho=0}；加入扰动保护时，\texttt{rho} 控制保护程度，\texttt{A} 描述特征的变化方向。这里的输入是已经处理好的特征矩阵和猫狗标签（$-1$ 表示猫，$1$ 表示狗）。
+
+\begin{lstlisting}
+import cvxpy as cp
+import numpy as np
+
+def train_svm(X, y, C, rho=0, A=None):
+    n, d = X.shape
+    w = cp.Variable(d)
+    b = cp.Variable()
+    xi = cp.Variable(n, nonneg=True)
+
+    penalty = cp.norm(w if A is None else A.T @ w, 2)
+    weights = np.where(
+        y == 1, 0.5 / np.sum(y == 1),
+        0.5 / np.sum(y == -1)
+    )
+    objective = cp.Minimize(
+        0.5 * cp.sum_squares(w) + C * (weights @ xi)
+    )
+    constraints = [
+        cp.multiply(y, X @ w + b)
+        >= 1 - xi + rho * penalty
+    ]
+    problem = cp.Problem(objective, constraints)
+    problem.solve(solver="COPT")
+    if problem.status != cp.OPTIMAL:
+        raise RuntimeError(problem.status)
+    return w.value, float(b.value)
+
+def predict(X, w, b):
+    return np.where(X @ w + b >= 0, 1, -1)
+\end{lstlisting}
+
+这是完整程序中求解部分的简化写法，正式实验还包含图片读取、参数选择、结果保存等步骤，直接运行上一节命令即可。
+
+\subsection{实验结果}
+
+在一次本地实验中得到表 \ref{tab:16-cats-dogs} 的结果。表中的百分数为猫与狗各自正确识别比例的平均值。
+
+\begin{table}[!htbp]
+\centering
+\caption{Kaggle 测试集分类结果}\label{tab:16-cats-dogs}
+\begin{tabular}{lrrrr}
+\toprule
+模型 & 原图 & 中等扰动 & 其他扰动 & 最差条件\\
+\midrule
+普通 SVM & 98.56\% & 87.53\% & 86.14\% & 63.66\%\\
+椭球 SVM & 98.16\% & 88.33\% & 85.50\% & 55.02\%\\
+增强 SVM & 98.10\% & 90.32\% & 86.96\% & 57.20\%\\
+增强椭球 SVM & 98.08\% & 90.29\% & 86.86\% & 56.88\%\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+普通 SVM 在原图上达到 98.56\%，数据增强模型在中等扰动下表现更好，但较强扰动仍可能使准确率大幅下降。这里使用了预训练网络，且测试集结果已经多次查看，因此该结果只作为本次编程实验记录，不代表对所有新图片都能达到同样的准确率。
