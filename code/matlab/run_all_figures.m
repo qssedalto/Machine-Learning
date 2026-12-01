@@ -10,3 +10,5 @@ plot_advanced_figures(fullfile(scriptDir, '..', '..'));
 plot_revision_figures(fullfile(scriptDir, '..', '..'));
 
 plot_cats_dogs_results(fullfile(scriptDir, '..', '..'));
+
+plot_cats_dogs_verified(fullfile(scriptDir, '..', '..'));

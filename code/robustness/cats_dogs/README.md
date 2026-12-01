@@ -28,10 +28,6 @@ uv run --python 3.13 --with-requirements requirements.txt --with torch --with to
 
 ## 第16章图表
 
-MATLAB 绘图入口 `code/matlab/plot_cats_dogs_results.m`，由 `run_all_figures.m` 调用。基础结果图基于已报告的实测日志。真实猫狗图片须在本地从原始实验输出导出，不自动上传。仓库根目录运行：
+公开数值图由 `code/matlab/plot_cats_dogs_results.m` 和 `code/matlab/plot_cats_dogs_verified.m` 生成，使用已核验的汇总统计、混淆矩阵、ROC 阶梯顶点与配对区间。不上传逐图预测或原始图片。90.90 秒等是文稿转录，原始 stdout 缺失；五折求解耗时来自验证 CSV，不能代替完整交叉验证耗时。
 
-```bash
-uv run --python 3.13 --with-requirements code/robustness/cats_dogs/requirements.txt python code/robustness/cats_dogs/export_examples.py --kaggle-zip code/robustness/cats_dogs/data/kaggle/train.zip --results code/robustness/cats_dogs/results/deep_copt_all_seed42 --output figures/chapters
-```
-
-生成 `16_examples.pdf/png`、`16_perturbations.pdf/png` 和 `16_conditions.csv`；本地编译 TeX 可直接使用两幅图片。只有在确认图片再发布许可后才提交示例图。若提交汇总 CSV，下一次 MATLAB 构建自动生成逐条件图；没有 CSV 时跳过。无需重新提取特征或训练模型。
+本地汇报版直接读取 `results/chapter16_materials/figures/` 下已经生成的真实图片 PDF（原目录保留不动且 Git 忽略）。从仓库根目录执行 `latexmk -xelatex -interaction=nonstopmode -file-line-error main.tex` 即可生成含本地样本的 PDF，前提是 MATLAB 数值图已生成。不要提交本地汇报 PDF 或原图，直到确认图片再发布许可。公开 CI 不依赖本地素材。未找到深度 Oxford 验证结果，不补写。

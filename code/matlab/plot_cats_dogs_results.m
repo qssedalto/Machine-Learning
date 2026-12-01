@@ -48,7 +48,7 @@ legend(a,{'中等扰动','额外扰动','最差条件'}, ...
 title(a,'相对原图的准确率下降');
 finish(f,out,'16_errors');
 
-% Measured M4 run: 5000 images, eight views per image.
+% Document-transcribed M4 extraction timing; original stdout unavailable.
 % Inference includes transfers; wait is NOT CPU utilization.
 elapsed=90.90; infer=90.64; wait=0.19;
 other=max(0,elapsed-infer-wait);
@@ -59,55 +59,26 @@ b=barh(a,[infer wait other],'FaceColor','flat');
 b.CData=colors(1:3,:);
 set(a,'YTick',1:3,'YTickLabel',{'推理及传输','等待预处理','其他'});
 xlabel(a,'时间（秒）'); xlim(a,[0 100]); grid(a,'on');
-title(a,{'40000 个图像版本：90.90 秒', ...
+title(a,{'文稿转录：40000 个版本 / 90.90 秒', ...
     '推理及传输 90.64 秒；等待 0.19 秒'});
 for j=1:3
     v=[infer wait other];
     text(a,v(j)+.8,j,sprintf('%.2f',v(j)));
 end
 a=nexttile(t);
-folds=[36 34 33 33 35];
+T=readtable(fullfile(root,'code','matlab','chapter16_data','cv_solve_timing.csv'));
+folds=T.sum_solve_wall_seconds.';
+assert(sum(T.solves)==120);
 bar(a,folds,'FaceColor',colors(2,:));
 set(a,'XTick',1:5); xlabel(a,'交叉验证折数');
 ylabel(a,'时间（秒）'); ylim(a,[0 42]); grid(a,'on');
 for j=1:5
-    text(a,j,folds(j)+.8,num2str(folds(j)), ...
+    text(a,j,folds(j)+.8,sprintf('%.2f',folds(j)), ...
         'HorizontalAlignment','center');
 end
-title(a,'五折验证耗时（日志取整）');
+title(a,'五折求解耗时（不含其他开销）');
 finish(f,out,'16_m4_timing');
 
-% Optional detailed results copied from the original local CSV.
-detail=fullfile(root,'figures','chapters','16_conditions.csv');
-if isfile(detail)
-    T=readtable(detail,'TextType','string');
-    models=["CNN SVM","CNN ellipsoid","CNN augmented","CNN augmented ellipsoid"];
-    keys=["clean","noise","blur","occlusion","noise_low","noise_high", ...
-        "blur_low","blur_high","occlusion_low","occlusion_high","mixed","jpeg"];
-    labels={'原图','噪声','模糊','遮挡','低噪声','高噪声', ...
-        '轻模糊','重模糊','轻遮挡','重遮挡','混合','JPEG'};
-    M=zeros(4,12);
-    for i=1:4
-        for j=1:12
-            rows=T.model==models(i) & T.condition==keys(j);
-            assert(nnz(rows)==1,'Missing or duplicate condition');
-            M(i,j)=100*T.balanced_accuracy(rows);
-        end
-    end
-    f=canvas(23,10); a=axes(f);
-    imagesc(a,M,[0 100]); colormap(a,parula); colorbar(a);
-    set(a,'XTick',1:12,'XTickLabel',labels,'XTickLabelRotation',30, ...
-        'YTick',1:4,'YTickLabel',names);
-    for i=1:4
-        for j=1:12
-            c='k'; if M(i,j)<50, c='w'; end
-            text(a,j,i,sprintf('%.1f',M(i,j)), ...
-                'HorizontalAlignment','center','Color',c,'FontSize',8);
-        end
-    end
-    title(a,'各图像条件的平衡准确率（%）');
-    finish(f,out,'16_conditions');
-end
 end
 
 function f=canvas(w,h)

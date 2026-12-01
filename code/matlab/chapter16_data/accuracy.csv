@@ -1,0 +1,49 @@
+model,condition,balanced_accuracy
+CNN SVM,clean,0.9856
+CNN SVM,noise,0.9654
+CNN SVM,blur,0.7784
+CNN SVM,occlusion,0.8820
+CNN SVM,noise_low,0.9806
+CNN SVM,noise_high,0.9118
+CNN SVM,blur_low,0.9334
+CNN SVM,blur_high,0.6366
+CNN SVM,occlusion_low,0.9662
+CNN SVM,occlusion_high,0.7172
+CNN SVM,mixed,0.7788
+CNN SVM,jpeg,0.9662
+CNN ellipsoid,clean,0.9816
+CNN ellipsoid,noise,0.9618
+CNN ellipsoid,blur,0.7922
+CNN ellipsoid,occlusion,0.8958
+CNN ellipsoid,noise_low,0.9748
+CNN ellipsoid,noise_high,0.9132
+CNN ellipsoid,blur_low,0.9292
+CNN ellipsoid,blur_high,0.5502
+CNN ellipsoid,occlusion_low,0.9656
+CNN ellipsoid,occlusion_high,0.7492
+CNN ellipsoid,mixed,0.7892
+CNN ellipsoid,jpeg,0.9682
+CNN augmented,clean,0.9810
+CNN augmented,noise,0.9692
+CNN augmented,blur,0.8214
+CNN augmented,occlusion,0.9190
+CNN augmented,noise_low,0.9792
+CNN augmented,noise_high,0.9296
+CNN augmented,blur_low,0.9356
+CNN augmented,blur_high,0.5720
+CNN augmented,occlusion_low,0.9714
+CNN augmented,occlusion_high,0.7876
+CNN augmented,mixed,0.8196
+CNN augmented,jpeg,0.9616
+CNN augmented ellipsoid,clean,0.9808
+CNN augmented ellipsoid,noise,0.9690
+CNN augmented ellipsoid,blur,0.8200
+CNN augmented ellipsoid,occlusion,0.9198
+CNN augmented ellipsoid,noise_low,0.9790
+CNN augmented ellipsoid,noise_high,0.9290
+CNN augmented ellipsoid,blur_low,0.9330
+CNN augmented ellipsoid,blur_high,0.5688
+CNN augmented ellipsoid,occlusion_low,0.9706
+CNN augmented ellipsoid,occlusion_high,0.7868
+CNN augmented ellipsoid,mixed,0.8188
+CNN augmented ellipsoid,jpeg,0.9630

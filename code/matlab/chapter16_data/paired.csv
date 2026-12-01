@@ -1,0 +1,10 @@
+model,baseline,group,difference_pp,ci_low_pp,ci_high_pp
+CNN ellipsoid,CNN SVM,clean,-0.4,-0.68,-0.12
+CNN ellipsoid,CNN SVM,medium,0.8,0.3465,1.2335
+CNN ellipsoid,CNN SVM,extra,-0.64,-0.9225,-0.3524375
+CNN augmented,CNN SVM,clean,-0.46,-0.7405,-0.16
+CNN augmented,CNN SVM,medium,2.793333333333333,2.326666666666667,3.22
+CNN augmented,CNN SVM,extra,0.8225,0.5125,1.1201875
+CNN augmented ellipsoid,CNN augmented,clean,-0.02,-0.1,0.04
+CNN augmented ellipsoid,CNN augmented,medium,-0.0266666666666667,-0.126666666666667,0.0733333333333333
+CNN augmented ellipsoid,CNN augmented,extra,-0.095,-0.1575,-0.035

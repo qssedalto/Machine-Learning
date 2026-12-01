@@ -1,0 +1,265 @@
+model,fp,tp
+CNN SVM,0,2185
+CNN SVM,1,2210
+CNN SVM,2,2283
+CNN SVM,4,2356
+CNN SVM,5,2369
+CNN SVM,6,2374
+CNN SVM,7,2386
+CNN SVM,8,2398
+CNN SVM,9,2406
+CNN SVM,10,2415
+CNN SVM,12,2425
+CNN SVM,14,2426
+CNN SVM,15,2429
+CNN SVM,17,2438
+CNN SVM,19,2442
+CNN SVM,22,2447
+CNN SVM,24,2452
+CNN SVM,25,2453
+CNN SVM,26,2454
+CNN SVM,29,2455
+CNN SVM,34,2456
+CNN SVM,35,2457
+CNN SVM,36,2458
+CNN SVM,38,2460
+CNN SVM,42,2461
+CNN SVM,44,2463
+CNN SVM,46,2464
+CNN SVM,49,2466
+CNN SVM,52,2467
+CNN SVM,53,2469
+CNN SVM,60,2470
+CNN SVM,62,2471
+CNN SVM,72,2472
+CNN SVM,73,2473
+CNN SVM,77,2476
+CNN SVM,85,2477
+CNN SVM,88,2478
+CNN SVM,113,2479
+CNN SVM,119,2480
+CNN SVM,125,2481
+CNN SVM,127,2482
+CNN SVM,128,2483
+CNN SVM,132,2484
+CNN SVM,160,2485
+CNN SVM,161,2486
+CNN SVM,170,2487
+CNN SVM,176,2488
+CNN SVM,181,2490
+CNN SVM,184,2491
+CNN SVM,186,2492
+CNN SVM,194,2493
+CNN SVM,195,2494
+CNN SVM,213,2495
+CNN SVM,226,2496
+CNN SVM,266,2497
+CNN SVM,274,2498
+CNN SVM,484,2499
+CNN SVM,1223,2500
+CNN ellipsoid,0,2067
+CNN ellipsoid,1,2165
+CNN ellipsoid,2,2251
+CNN ellipsoid,3,2280
+CNN ellipsoid,4,2322
+CNN ellipsoid,5,2341
+CNN ellipsoid,6,2342
+CNN ellipsoid,9,2347
+CNN ellipsoid,10,2362
+CNN ellipsoid,11,2369
+CNN ellipsoid,12,2379
+CNN ellipsoid,13,2380
+CNN ellipsoid,14,2399
+CNN ellipsoid,15,2407
+CNN ellipsoid,16,2411
+CNN ellipsoid,17,2414
+CNN ellipsoid,18,2417
+CNN ellipsoid,19,2428
+CNN ellipsoid,21,2430
+CNN ellipsoid,22,2432
+CNN ellipsoid,24,2439
+CNN ellipsoid,25,2440
+CNN ellipsoid,26,2442
+CNN ellipsoid,28,2446
+CNN ellipsoid,29,2447
+CNN ellipsoid,31,2452
+CNN ellipsoid,34,2453
+CNN ellipsoid,35,2454
+CNN ellipsoid,42,2455
+CNN ellipsoid,45,2456
+CNN ellipsoid,51,2459
+CNN ellipsoid,54,2461
+CNN ellipsoid,56,2463
+CNN ellipsoid,57,2466
+CNN ellipsoid,58,2467
+CNN ellipsoid,61,2468
+CNN ellipsoid,65,2469
+CNN ellipsoid,71,2472
+CNN ellipsoid,72,2473
+CNN ellipsoid,74,2474
+CNN ellipsoid,75,2476
+CNN ellipsoid,76,2477
+CNN ellipsoid,84,2478
+CNN ellipsoid,87,2479
+CNN ellipsoid,95,2480
+CNN ellipsoid,96,2482
+CNN ellipsoid,105,2483
+CNN ellipsoid,114,2484
+CNN ellipsoid,123,2485
+CNN ellipsoid,124,2486
+CNN ellipsoid,135,2487
+CNN ellipsoid,144,2488
+CNN ellipsoid,146,2489
+CNN ellipsoid,148,2490
+CNN ellipsoid,154,2491
+CNN ellipsoid,161,2492
+CNN ellipsoid,183,2493
+CNN ellipsoid,185,2494
+CNN ellipsoid,269,2495
+CNN ellipsoid,274,2496
+CNN ellipsoid,278,2497
+CNN ellipsoid,299,2498
+CNN ellipsoid,385,2499
+CNN ellipsoid,781,2500
+CNN augmented,0,1926
+CNN augmented,1,2126
+CNN augmented,2,2151
+CNN augmented,3,2178
+CNN augmented,4,2296
+CNN augmented,5,2297
+CNN augmented,6,2318
+CNN augmented,7,2335
+CNN augmented,8,2351
+CNN augmented,9,2357
+CNN augmented,10,2362
+CNN augmented,12,2368
+CNN augmented,13,2373
+CNN augmented,14,2376
+CNN augmented,15,2384
+CNN augmented,17,2400
+CNN augmented,18,2408
+CNN augmented,19,2410
+CNN augmented,20,2420
+CNN augmented,21,2428
+CNN augmented,22,2430
+CNN augmented,24,2432
+CNN augmented,26,2434
+CNN augmented,27,2436
+CNN augmented,28,2439
+CNN augmented,30,2441
+CNN augmented,31,2445
+CNN augmented,34,2446
+CNN augmented,35,2447
+CNN augmented,36,2448
+CNN augmented,38,2451
+CNN augmented,39,2452
+CNN augmented,42,2453
+CNN augmented,46,2456
+CNN augmented,50,2457
+CNN augmented,51,2458
+CNN augmented,54,2459
+CNN augmented,55,2460
+CNN augmented,57,2462
+CNN augmented,66,2465
+CNN augmented,67,2466
+CNN augmented,68,2468
+CNN augmented,71,2469
+CNN augmented,73,2471
+CNN augmented,76,2472
+CNN augmented,78,2474
+CNN augmented,81,2475
+CNN augmented,86,2476
+CNN augmented,87,2477
+CNN augmented,90,2480
+CNN augmented,91,2482
+CNN augmented,93,2483
+CNN augmented,95,2484
+CNN augmented,100,2485
+CNN augmented,109,2486
+CNN augmented,133,2487
+CNN augmented,149,2488
+CNN augmented,154,2489
+CNN augmented,161,2490
+CNN augmented,174,2491
+CNN augmented,178,2492
+CNN augmented,180,2493
+CNN augmented,195,2494
+CNN augmented,198,2495
+CNN augmented,213,2496
+CNN augmented,340,2497
+CNN augmented,381,2498
+CNN augmented,498,2499
+CNN augmented,630,2500
+CNN augmented ellipsoid,0,1947
+CNN augmented ellipsoid,1,2111
+CNN augmented ellipsoid,2,2143
+CNN augmented ellipsoid,3,2163
+CNN augmented ellipsoid,4,2285
+CNN augmented ellipsoid,5,2290
+CNN augmented ellipsoid,6,2323
+CNN augmented ellipsoid,7,2334
+CNN augmented ellipsoid,8,2347
+CNN augmented ellipsoid,9,2355
+CNN augmented ellipsoid,10,2356
+CNN augmented ellipsoid,11,2359
+CNN augmented ellipsoid,12,2368
+CNN augmented ellipsoid,13,2375
+CNN augmented ellipsoid,14,2380
+CNN augmented ellipsoid,15,2383
+CNN augmented ellipsoid,16,2397
+CNN augmented ellipsoid,18,2405
+CNN augmented ellipsoid,19,2412
+CNN augmented ellipsoid,20,2420
+CNN augmented ellipsoid,21,2427
+CNN augmented ellipsoid,22,2428
+CNN augmented ellipsoid,24,2431
+CNN augmented ellipsoid,26,2437
+CNN augmented ellipsoid,28,2440
+CNN augmented ellipsoid,29,2441
+CNN augmented ellipsoid,31,2445
+CNN augmented ellipsoid,39,2448
+CNN augmented ellipsoid,40,2449
+CNN augmented ellipsoid,41,2451
+CNN augmented ellipsoid,42,2452
+CNN augmented ellipsoid,44,2453
+CNN augmented ellipsoid,46,2454
+CNN augmented ellipsoid,47,2455
+CNN augmented ellipsoid,48,2456
+CNN augmented ellipsoid,51,2458
+CNN augmented ellipsoid,54,2460
+CNN augmented ellipsoid,55,2461
+CNN augmented ellipsoid,58,2463
+CNN augmented ellipsoid,66,2464
+CNN augmented ellipsoid,68,2466
+CNN augmented ellipsoid,73,2468
+CNN augmented ellipsoid,74,2469
+CNN augmented ellipsoid,75,2470
+CNN augmented ellipsoid,76,2471
+CNN augmented ellipsoid,78,2472
+CNN augmented ellipsoid,80,2473
+CNN augmented ellipsoid,81,2474
+CNN augmented ellipsoid,84,2475
+CNN augmented ellipsoid,87,2476
+CNN augmented ellipsoid,88,2477
+CNN augmented ellipsoid,90,2479
+CNN augmented ellipsoid,91,2480
+CNN augmented ellipsoid,92,2481
+CNN augmented ellipsoid,95,2482
+CNN augmented ellipsoid,96,2483
+CNN augmented ellipsoid,98,2484
+CNN augmented ellipsoid,101,2485
+CNN augmented ellipsoid,124,2486
+CNN augmented ellipsoid,140,2487
+CNN augmented ellipsoid,145,2488
+CNN augmented ellipsoid,155,2489
+CNN augmented ellipsoid,162,2490
+CNN augmented ellipsoid,165,2491
+CNN augmented ellipsoid,192,2492
+CNN augmented ellipsoid,193,2493
+CNN augmented ellipsoid,198,2494
+CNN augmented ellipsoid,202,2495
+CNN augmented ellipsoid,228,2496
+CNN augmented ellipsoid,339,2497
+CNN augmented ellipsoid,411,2498
+CNN augmented ellipsoid,504,2499
+CNN augmented ellipsoid,641,2500

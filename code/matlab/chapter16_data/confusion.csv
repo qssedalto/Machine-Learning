@@ -1,0 +1,5 @@
+model,cat_as_cat,cat_as_dog,dog_as_cat,dog_as_dog,roc_auc
+CNN SVM,2474,26,46,2454,0.9987008
+CNN ellipsoid,2478,22,70,2430,0.99866288
+CNN augmented,2447,53,42,2458,0.99853264
+CNN augmented ellipsoid,2446,54,42,2458,0.99850016
