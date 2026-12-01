@@ -81,7 +81,10 @@ def main():
     p.add_argument("--output",type=Path)
     p.add_argument("--cache-dir",type=Path,default=base/"data"/"feature_cache")
     p.add_argument("--device",choices=["auto","mps","cpu"],default="auto")
-    p.add_argument("--batch-size",type=int,default=64)
+    p.add_argument("--batch-size",type=int,default=None,help="MPS default 128; CPU default 32")
+    p.add_argument("--workers",type=int,default=None,help="Parallel image preparation workers")
+    p.add_argument("--prefetch-batches",type=int,default=4,help="Bounded queue depth in batches")
+    p.add_argument("--zip-in-memory",action="store_true",help="Keep compressed Kaggle archive in RAM")
     p.add_argument("--per-class",type=int,default=0)
     p.add_argument("--seed",type=int,default=42)
     p.add_argument("--folds",type=int,default=5)
@@ -92,7 +95,7 @@ def main():
     p.add_argument("--solver",choices=["COPT","CLARABEL"],default="COPT")
     args=p.parse_args()
     args.shrinkage=[.1]
-    if (args.per_class<0 or args.folds<2 or args.components<1 or args.seed<0 or args.batch_size<1
+    if (args.per_class<0 or args.folds<2 or args.components<1 or args.seed<0 or (args.batch_size is not None and args.batch_size<1)
         or not 0<=args.clean_tolerance<=1 or any(not np.isfinite(c) or c<=0 for c in args.C)
         or any(not 0<a<1 for a in args.alpha)):
         p.error("Invalid parameters")
@@ -102,7 +105,7 @@ def main():
     if out.exists() and any(out.iterdir()):
         p.error(f"Output exists: {out}; choose --output")
     out.mkdir(parents=True,exist_ok=True)
-    encoder=Encoder(args.device,args.batch_size)
+    encoder=Encoder(args.device,args.batch_size,args.workers,args.prefetch_batches,args.zip_in_memory)
     raw,y,names,digest=kaggle_views(args.kaggle_zip,encoder,args.cache_dir,VIEWS,
                                   per_class=args.per_class,seed=args.seed)
     tr,te=train_test_split(np.arange(len(y)),test_size=.2,stratify=y,random_state=args.seed)
@@ -156,7 +159,8 @@ def main():
         source_sha256=np.asarray(digest))
     (out/"metadata.json").write_text(json.dumps(dict(source_sha256=digest,seed=args.seed,
         folds=args.folds,solver=args.solver,encoder=encoder.identity,device=str(encoder.device),
-        n_train=len(tr),n_test=len(te),exploratory=True,models=infos),indent=2))
+        n_train=len(tr),n_test=len(te),exploratory=True,models=infos,
+        batch_size=encoder.batch_size,workers=encoder.workers,prefetch_batches=encoder.prefetch_batches),indent=2))
     extra,ey,en,ed=kaggle_views(args.kaggle_zip,encoder,args.cache_dir,EXTRA,selected=names[te])
     if ed!=digest or not np.array_equal(ey,y[te]) or not np.array_equal(en,names[te]):
         raise RuntimeError("Extra feature alignment mismatch")

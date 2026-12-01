@@ -22,7 +22,9 @@ def main():
     p.add_argument("--output",type=Path,required=True)
     p.add_argument("--cache-dir",type=Path,default=base/"data"/"feature_cache")
     p.add_argument("--device",choices=["auto","mps","cpu"],default="auto")
-    p.add_argument("--batch-size",type=int,default=64)
+    p.add_argument("--batch-size",type=int,default=None,help="MPS default 128; CPU default 32")
+    p.add_argument("--workers",type=int,default=None,help="Parallel image preparation workers")
+    p.add_argument("--prefetch-batches",type=int,default=4,help="Bounded queue depth in batches")
     args=p.parse_args()
     if args.output.exists() and any(args.output.iterdir()):
         p.error("Output exists")
@@ -30,7 +32,7 @@ def main():
         model={k:f[k] for k in f.files}
     if str(model["source_sha256"])!=archive_hash(args.kaggle_zip):
         p.error("Kaggle archive mismatch")
-    encoder=Encoder(args.device,args.batch_size)
+    encoder=Encoder(args.device,args.batch_size,args.workers,args.prefetch_batches)
     if json.loads(str(model["encoder_identity"]))!=encoder.identity:
         p.error("Encoder versions or weights mismatch; reproduce training environment")
     root=args.oxford_root
@@ -80,6 +82,7 @@ def main():
     (args.output/"metadata.json").write_text(json.dumps(dict(dataset="Oxford-IIIT Pet",
         n_annotated=len(records),n_evaluated=len(y),cats=int(np.sum(y==-1)),dogs=int(np.sum(y==1)),
         excluded=len(audit),encoder=encoder.identity,device=str(encoder.device),
+        batch_size=encoder.batch_size,workers=encoder.workers,prefetch_batches=encoder.prefetch_batches,
         duplicate_rule="decoded SHA256 or dHash Hamming <=3",
         frozen_model_sha256=archive_hash(args.models),refitted=False,
         exploratory=True,previously_observed=True),indent=2))
