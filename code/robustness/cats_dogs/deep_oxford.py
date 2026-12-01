@@ -6,10 +6,9 @@ from pathlib import Path
 import numpy as np
 from PIL import Image,ImageOps
 from tqdm import tqdm
-from deep_features import Encoder,build_cache,VIEWS,EXTRA
-from external_oxford import duplicate_index,hashes,match
-from kaggle_data import archive_hash
-from experiment import write_csv
+from deep_features import Encoder,build_cache,VIEWS
+from image_data import EXTRA,duplicate_index,hashes,match,archive_hash
+from evaluation import write_csv
 from deep_study import evaluate
 
 

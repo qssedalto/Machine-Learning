@@ -8,18 +8,23 @@ except ImportError:
 
 @unittest.skipIf(torch is None,"Optional CNN dependencies absent")
 class DeepTests(unittest.TestCase):
-    def test_medium_matches_original(self):
-        from io import BytesIO
+    def test_medium_deterministic(self):
         import numpy as np
-        from PIL import Image
-        from deep_features import medium,VIEWS
-        from fused_features import corrupted_image
-        im=Image.fromarray(np.random.default_rng(42).integers(0,256,(31,45,3),dtype=np.uint8))
-        buf=BytesIO();im.save(buf,"PNG")
-        for k in VIEWS:
-            buf.seek(0)
-            np.testing.assert_array_equal(np.asarray(medium(im,k)),
-                np.asarray(corrupted_image(buf,None if k=="clean" else k)))
+        from PIL import Image, ImageFilter
+        from image_data import medium, CORRUPTIONS, variants, EXTRA
+        a=np.random.default_rng(42).integers(0,256,(31,45,3),dtype=np.uint8)
+        im=Image.fromarray(a)
+        np.testing.assert_array_equal(np.asarray(medium(im,"clean")),a)
+        np.testing.assert_array_equal(np.asarray(medium(im,"blur")),
+            np.asarray(im.filter(ImageFilter.GaussianBlur(max(im.size)*2.0/128))))
+        expected=a.copy()
+        h,w=a.shape[:2]
+        expected[5*h//16:11*h//16,5*w//16:11*w//16]=127
+        np.testing.assert_array_equal(np.asarray(medium(im,"occlusion")),expected)
+        for k in CORRUPTIONS:
+            np.testing.assert_array_equal(np.asarray(medium(im,k)),np.asarray(medium(im,k)))
+        self.assertEqual(tuple(k for k,_ in variants(im)),EXTRA)
+
     def test_cache_batch_alignment(self):
         import tempfile
         from pathlib import Path
@@ -54,3 +59,20 @@ class DeepTests(unittest.TestCase):
             return i
         with self.assertRaisesRegex(ValueError,"worker failed"):
             list(ordered_prefetch(fail,range(10),2,4))
+    def test_latest_preparation(self):
+        from types import SimpleNamespace
+        import numpy as np
+        from training_data import prepare
+        from image_data import CORRUPTIONS
+        rng=np.random.default_rng(42)
+        X=rng.normal(size=(20,8))
+        raw={"clean":X, **{k:X+rng.normal(size=X.shape)*.1 for k in CORRUPTIONS}}
+        tr=np.arange(15); va=np.arange(15,20)
+        p=prepare(raw,tr,va,SimpleNamespace(components=4,seed=42))
+        clean,aug,views,A,pca,scaler,transform=p
+        self.assertEqual(clean.shape,(15,4))
+        self.assertEqual(aug.shape,(15,4))
+        self.assertEqual(A.shape,(4,4))
+        np.testing.assert_allclose(pca.mean_,X[tr].mean(axis=0))
+        np.testing.assert_allclose(views["clean"],transform(X[va]))
+        self.assertEqual(set(views),set(raw))

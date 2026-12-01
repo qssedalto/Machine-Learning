@@ -12,14 +12,12 @@ from zipfile import ZipFile
 import re
 import numpy as np
 import PIL
-from PIL import Image, ImageOps, ImageFilter
+from PIL import Image, ImageOps
 import torch
 import torchvision
 from torchvision.models import resnet18, ResNet18_Weights
 from tqdm import tqdm
-from severity_data import EXTRA, variants
-from fused_features import CORRUPTIONS
-from kaggle_data import archive_hash
+from image_data import CORRUPTIONS, EXTRA, medium, variants, archive_hash
 
 VERSION = "resnet18-imagenet1k-v1-avgpool-512-v1"
 DIM = 512
@@ -67,25 +65,6 @@ class Encoder:
         if z.shape != (len(tensors), DIM) or not np.isfinite(z).all():
             raise RuntimeError("Invalid CNN descriptors")
         return z
-
-
-def medium(image, condition):
-    # Preserve the earlier image-space definitions exactly.
-    if condition == "clean":
-        return image
-    if condition == "blur":
-        return image.filter(ImageFilter.GaussianBlur(max(image.size)*2.0/128))
-    a = np.asarray(image)
-    if condition == "noise":
-        seed = int.from_bytes(hashlib.sha256(a.tobytes()).digest()[:8], "little")
-        rng = np.random.default_rng(seed)
-        return Image.fromarray(np.clip(a.astype(np.float32)+rng.normal(0,20,a.shape),0,255).astype(np.uint8))
-    if condition == "occlusion":
-        b=a.copy()
-        h,w=b.shape[:2]
-        b[5*h//16:11*h//16,5*w//16:11*w//16]=127
-        return Image.fromarray(b)
-    raise ValueError(condition)
 
 
 def zip_records(archive):

@@ -7,13 +7,11 @@ import numpy as np
 from sklearn.model_selection import StratifiedKFold, train_test_split
 from sklearn.metrics import roc_auc_score
 from tqdm import tqdm
-from experiment import metrics, write_csv
-from deep_features import Encoder, kaggle_views, VIEWS, EXTRA
-from fused_features import CORRUPTIONS
-from multi_study import prepare
+from deep_features import Encoder, kaggle_views, VIEWS
+from image_data import CORRUPTIONS, EXTRA
+from training_data import prepare
 from robust_model import solve, critical_radius
-from ellipsoid_study import accuracy, bootstrap_means
-from study import sign, save_plot, plt
+from evaluation import metrics, write_csv, accuracy, bootstrap_means, sign, save_plot, plt
 
 FAMILIES=("CNN SVM","CNN ellipsoid","CNN augmented","CNN augmented ellipsoid")
 PAIRS=((FAMILIES[1],FAMILIES[0]),(FAMILIES[2],FAMILIES[0]),(FAMILIES[3],FAMILIES[2]))
@@ -94,7 +92,6 @@ def main():
     p.add_argument("--clean-tolerance",type=float,default=.02)
     p.add_argument("--solver",choices=["COPT","CLARABEL"],default="COPT")
     args=p.parse_args()
-    args.shrinkage=[.1]
     if (args.per_class<0 or args.folds<2 or args.components<1 or args.seed<0 or (args.batch_size is not None and args.batch_size<1)
         or not 0<=args.clean_tolerance<=1 or any(not np.isfinite(c) or c<=0 for c in args.C)
         or any(not 0<a<1 for a in args.alpha)):
@@ -147,7 +144,7 @@ def main():
         chosen[family]=dict(max(eligible or pool,key=key),clean_constraint_met=bool(eligible))
     (out/"selected.json").write_text(json.dumps(chosen,indent=2))
     prep=prepare(raw,tr,te,args)
-    _,_,views,_,_,pca,scaler,transform=prep
+    _,_,views,_,pca,scaler,transform=prep
     weights=[];biases=[];infos={}
     for family,r in chosen.items():
         w,b,info=fit((family,r["C"],r["alpha"]),prep,y[tr],args.solver)
