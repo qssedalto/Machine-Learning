@@ -36,8 +36,11 @@ def corrupted_image(source, corruption=None):
 
 
 def fused_features(source, corruption=None):
-    im = ImageOps.pad(corrupted_image(source, corruption), (128, 128),
-                      method=Image.Resampling.LANCZOS)
+    return describe_image(corrupted_image(source, corruption))
+
+
+def describe_image(image):
+    im = ImageOps.pad(image, (128, 128), method=Image.Resampling.LANCZOS)
     gray = np.asarray(im.convert("L"))
     shape = hog(gray, orientations=9, pixels_per_cell=(16, 16),
                 cells_per_block=(2, 2), block_norm="L2-Hys")

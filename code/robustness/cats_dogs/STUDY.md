@@ -24,3 +24,7 @@ uv run --python 3.13 --with-requirements code/robustness/cats_dogs/requirements.
 输出：validation_folds.csv、validation_summary.csv、selected.json、split.csv、clean_metrics.csv、image_robustness.csv、predictions.csv、feature_certificates.csv、paired_clean_comparison.csv、metadata.json，以及 ROC、混淆矩阵、图像扰动对比和验证敏感性 PNG/PDF。McNemar 精确检验为固定测试集配对比较，未做多重比较校正，仅探索性。五折标准差不是独立样本置信区间。真实结果必须运行后获得，不预设精度提高。
 
 测试：`uv run --python 3.13 --with-requirements code/robustness/cats_dogs/requirements.txt python -m unittest discover -s code/robustness/cats_dogs -p 'test_*.py'`。
+
+## 第二阶段
+
+进一步优化见 [椭球鲁棒 SVM 第二阶段](ELLIPSOID.md)，保留本阶段结果和缓存。

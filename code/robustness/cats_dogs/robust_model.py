@@ -17,15 +17,17 @@ def critical_radius(X, y, A=None):
     return float(np.linalg.norm(mu if A is None else np.linalg.solve(A, mu)))
 
 
-def uncertainty_shape(shifts):
+def uncertainty_shape(shifts, shrinkage=0.1):
+    if not 0 < shrinkage <= 1:
+        raise ValueError('shrinkage must be in (0, 1]')
     # Full-rank regularized second moment of paired feature changes, not a coverage estimate.
     S = sum(D.T @ D / len(D) for D in shifts) / len(shifts)
     d = S.shape[0]
     scale = float(np.trace(S) / d)
     if scale <= 1e-12:
         return np.eye(d)
-    eigen, V = np.linalg.eigh(0.9 * S / scale + 0.1 * np.eye(d))
-    return (V * np.sqrt(np.maximum(eigen, 0.1))) @ V.T
+    eigen, V = np.linalg.eigh((1 - shrinkage) * S / scale + shrinkage * np.eye(d))
+    return (V * np.sqrt(np.maximum(eigen, shrinkage))) @ V.T
 
 
 def solve(X, y, C, rho, solver, A=None):
