@@ -1,27 +1,21 @@
 % !TeX program = xelatex
 % !TeX encoding = UTF-8
-\documentclass[UTF8,a4paper,12pt]{ctexart}
-\input{config/preamble}
 
-\title{机器学习}
-\author{天国\quad 付}
-\date{2026年11月}
+\documentclass[UTF8,a4paper,12pt]{ctexart}
+
+\input{config/preamble}
+\input{chapters/title}
 
 \begin{document}
-\pagenumbering{roman}
-\maketitle
-\thispagestyle{empty}
 
+\pagenumbering{roman}
+
+\input{config/titleformat}
 \input{chapters/abstract}
 
-\noindent\textbf{关键词：}经验风险；数值优化；正则化；集成学习；支持向量机；聚类；近邻学习；泛化误差
 \todo[inline]{下周一任务：重点讲清楚“支持向量机”的原理、如何求解。要有示意图的刻画}
-\clearpage
-\setcounter{tocdepth}{2}
-\tableofcontents
-\clearpage
-\pagenumbering{arabic}
-\renewcommand{\MLPageHeader}{Page \thepage\ of \pageref*{LastPage}}
+
+\input{config/frontmatter}
 
 \input{chapters/introduction}
 \input{appendices/notation}
@@ -43,4 +37,5 @@
 
 \clearpage
 \printbibliography[heading=bibintoc,title={参考文献}]
+
 \end{document}
