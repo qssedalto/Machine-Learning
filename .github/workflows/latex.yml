@@ -87,7 +87,7 @@ jobs:
           test -s figures/svm/matlab_svm_diagnostics.fig
           test -s figures/svm/matlab_svm_metrics.csv
           test -s figures/svm/matlab_version.txt
-          for id in 01_samples 02_residuals 03_convergence 04_cross_entropy 05_cross_validation 06_penalties 07_impurity 08_ensemble_variance 09_reweight 01_loss 02_objective 03_contour 04_logodds 05_bias_variance 05_fit_shapes 05_polynomial_errors 06_shrinkage 07_split 08_bootstrap 09_alpha 11_dual_bound 11_support 11_dual_surface 12_slack 12_losses 12_rbf 12_kernels 13_distance 13_centroid 13_iterations 13_one_d 14_decomposition 14_initialization 14_selection 14_shapes 15_neighbors 15_metric 15_boundaries 15_regression 15_dimension 12_penalty 12_lift 12_gram 13_voronoi 14_four_points 14_plus_prob 14_silhouette_geometry 14_moons; do
+          for id in 01_samples 02_residuals 03_convergence 04_cross_entropy 05_cross_validation 06_penalties 07_impurity 08_ensemble_variance 09_reweight 01_loss 02_objective 03_contour 04_logodds 05_bias_variance 05_fit_shapes 05_polynomial_errors 06_shrinkage 07_split 08_bootstrap 09_alpha 11_dual_bound 11_support 11_dual_surface 12_slack 12_losses 12_rbf 12_kernels 13_distance 13_centroid 13_iterations 13_one_d 14_decomposition 14_initialization 14_selection 14_shapes 15_neighbors 15_metric 15_boundaries 15_regression 15_dimension 12_penalty 12_lift 12_gram 13_voronoi 14_four_points 14_plus_prob 14_silhouette_geometry 14_moons 16_accuracy 16_errors 16_m4_timing; do
             test -s "figures/chapters/$id.pdf"
             test -s "figures/chapters/$id.fig"
           done

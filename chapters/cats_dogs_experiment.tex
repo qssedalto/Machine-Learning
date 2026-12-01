@@ -19,7 +19,7 @@ uv run --python 3.13 \
 
 \subsection{程序组成}
 
-以下直接引用最新版的全部 Python 源文件，包括主程序、辅助程序和测试程序。前四代代码归档于 \texttt{legacy/}，不再列入正文，最新版运行不依赖旧代码。
+以下直接引用最新版的全部 Python 源文件，包括主程序、辅助程序、测试程序及实验图片导出程序。前四代代码归档于 \texttt{legacy/}，不再列入正文，最新版运行不依赖旧代码。
 
 \subsection{图片读取与特征提取}
 
@@ -89,3 +89,128 @@ uv run --python 3.13 \
 \end{table}
 
 普通 SVM 在原图上达到 98.56\%，数据增强模型在中等扰动下表现更好，但较强扰动仍可能使准确率大幅下降。这里使用了预训练网络，且测试集结果已经多次查看，因此该结果只作为本次编程实验记录，不代表对所有新图片都能达到同样的准确率。
+
+
+\subsection{实验结果的图形展示}
+
+图 \ref{fig:16-accuracy} 比较四种模型在原图、中等扰动、额外扰动和最差条件下的表现。原图 98.56\% 并不代表模糊、遮挡等情况下仍能达到同样水平。增强 SVM 的中等扰动均值提高到 90.32\%，相对普通 SVM 增加约 2.79 个百分点。图 \ref{fig:16-errors} 进一步展示原图错误率和加入扰动后的下降幅度。
+
+\begin{figure}[!htbp]\centering
+\includegraphics[width=.97\linewidth]{figures/chapters/16_accuracy.pdf}
+\caption{四种模型的实际测试结果（来自本地实验日志）。}\label{fig:16-accuracy}
+\end{figure}
+\begin{figure}[!htbp]\centering
+\includegraphics[width=.97\linewidth]{figures/chapters/16_errors.pdf}
+\caption{原图错误率与不同扰动下的性能下降。}\label{fig:16-errors}
+\end{figure}
+
+\subsection{真实猫狗图片与预测结果}
+
+图片导出程序读取本次实验的 \texttt{predictions.csv}，按文件名固定选取猫狗分类正确和错误的样本，再从原始 ZIP 取出对应图片。另一张图使用相同的原图生成实际程序中的三种中等扰动，并标注已保存的预测结果。此过程不重新训练，不用网络图片代替测试数据。
+
+\IfFileExists{figures/chapters/16_examples.pdf}{
+\begin{figure}[!htbp]\centering
+\includegraphics[width=.97\linewidth]{figures/chapters/16_examples.pdf}
+\caption{真实测试图片及普通 CNN SVM 的预测结果。}
+\end{figure}
+}{\noindent 本地尚未导入真实测试图片时，本图不显示。}
+
+\IfFileExists{figures/chapters/16_perturbations.pdf}{
+\begin{figure}[!htbp]\centering
+\includegraphics[width=.97\linewidth]{figures/chapters/16_perturbations.pdf}
+\caption{同一张猫图和狗图在原图、噪声、模糊与遮挡条件下的预测。}
+\end{figure}
+}{}
+
+\IfFileExists{figures/chapters/16_conditions.pdf}{
+\begin{figure}[!htbp]\centering
+\includegraphics[width=.99\linewidth]{figures/chapters/16_conditions.pdf}
+\caption{四种模型在十二种图像条件下的实际平衡准确率。}
+\end{figure}
+}{}
+
+\begin{lstlisting}[language=bash]
+uv run --python 3.13 \
+  --with-requirements \
+  code/robustness/cats_dogs/requirements.txt \
+  python code/robustness/cats_dogs/export_examples.py \
+  --kaggle-zip \
+  code/robustness/cats_dogs/data/kaggle/train.zip \
+  --results \
+  code/robustness/cats_dogs/results/deep_copt_all_seed42 \
+  --output figures/chapters
+\end{lstlisting}
+
+以上命令从仓库根目录运行。它只导出少量图片的对比图及汇总指标，不改变训练结果。真实图片须由本机生成并在许可允许时发布；未提供图片的构建不会凭空生成样本。
+
+\lstinputlisting[caption={真实图片及预测结果导出程序}]{code/robustness/cats_dogs/export_examples.py}
+
+\subsection{Apple M4 芯片与程序加速}
+
+本次实验在配有 16 GB 统一内存的 Apple M4 Mac mini 上运行。标准 M4 配有 10 核 CPU（4 个性能核心和 6 个能效核心）、10 核 GPU、16 核神经网络引擎，内存带宽为 120 GB/s。统一内存由 CPU 和 GPU 共用，但张量创建、设备转换、同步等仍有开销，不能把带宽直接当成程序实测速率。硬件资料见 \href{https://support.apple.com/en-ca/121555}{Apple 技术规格}。
+
+\begin{figure}[!htbp]\centering
+\begin{tikzpicture}[every node/.style={font=\small,align=center},
+ block/.style={draw=accent,rounded corners=2pt,fill=pale,minimum height=1.05cm,text width=3.0cm}]
+\node[block] (zip) at (0,0) {外置 SSD\\压缩图片};
+\node[block] (cpu) at (4.0,0) {CPU 八个工作线程\\读取、解码、变换};
+\node[block] (queue) at (8.0,0) {有界预取队列\\最多约六批};
+\node[block] (gpu) at (8.0,-2) {M4 GPU / MPS\\每批 256 个图像版本};
+\node[block] (cache) at (4.0,-2) {512 维特征\\内存及缓存文件};
+\node[block] (opt) at (0,-2) {CPU\\PCA、COPT 求解};
+\draw[->,thick,accent] (zip)--(cpu);
+\draw[->,thick,accent] (cpu)--(queue);
+\draw[->,thick,accent] (queue)--(gpu);
+\draw[->,thick,accent] (gpu)--(cache);
+\draw[->,thick,accent] (cache)--(opt);
+\end{tikzpicture}
+\caption{程序在 Apple M4 上的任务分工示意。}
+\end{figure}
+
+程序的加速主要来自以下几项。
+
+\begin{enumerate}
+\item GPU 批量提取特征。PyTorch 使用 MPS 后端把 ResNet-18 的计算交给 GPU，每次处理 256 个图像版本，减少逐张调用的开销。MPS 使用的是 GPU，不是神经网络引擎，详见 \href{https://docs.pytorch.org/docs/stable/notes/mps.html}{PyTorch MPS 文档}。
+\item CPU 与 GPU 同时工作。8 个工作线程提前读取图片、解码并加入扰动；GPU 处理当前批次时，CPU 准备下一批。预取队列限制待处理数据规模，避免无限积累图片。
+\item 关闭不必要的梯度记录。ResNet-18 只负责提取特征，参数不再更新；使用 \texttt{inference\_mode}，保留单精度计算。
+\item 减少重复读取。可将压缩 ZIP 读入内存，本次日志显示约 0.53 GiB；提取后的 512 维特征保存为缓存，相同配置再次运行时可直接加载。
+\item PCA 将特征降为 80 维，减少后续分类问题的规模；COPT 求解和交叉验证仍在 CPU 上执行。当前未使用 Neural Engine，也未开启半精度或关闭 MPS 内存保护。
+\end{enumerate}
+
+本次实测运行参数为：
+
+\begin{lstlisting}[language=bash]
+--device mps --workers 8 --batch-size 256 \
+--prefetch-batches 6 --zip-in-memory
+\end{lstlisting}
+
+\begin{table}[!htbp]\centering
+\caption{M4 本地运行日志（额外八种扰动）}
+\begin{tabular}{lr}
+\toprule
+项目 & 实测值\\
+\midrule
+测试图片数 & 5000\\
+处理图像版本数 & 40000\\
+特征提取总耗时 & 90.90 s\\
+处理速度 & 440.0 个图像版本/s\\
+批量推理及传输 & 90.64 s\\
+主线程等待预处理 & 0.19 s\\
+结束时 MPS 已分配内存 & 0.04 GiB\\
+结束时 MPS 驱动内存 & 4.80 GiB\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+等待预处理的时间约占 0.21\%，说明这次运行中主线程很少因等待图片而停顿。推理及传输是测得的主要耗时，但该时间不是 GPU 利用率；驱动内存也不是峰值内存。五折验证分别约耗时 36、34、33、33、35 秒。由于未记录同一 ResNet-18 任务在纯 CPU 或优化前的同条件耗时，不能计算可靠的加速倍数。若要比较，应保持相同图片、模型、批量精度和条件，使用新的独立缓存目录分别测量 CPU 和 MPS，重复取中位数。
+
+\begin{figure}[!htbp]\centering
+\includegraphics[width=.97\linewidth]{figures/chapters/16_m4_timing.pdf}
+\caption{M4 实测特征提取耗时分布及五折验证耗时。}\label{fig:16-m4}
+\end{figure}
+
+\subsection{MATLAB 绘图程序}
+
+下面的 MATLAB 程序使用本地日志中已报告的数值绘制准确率、错误率和 M4 耗时图；若存在本地导出的逐条件 CSV，还会绘制十二种条件的准确率图。该程序负责绘图，不重新训练 Python 模型。
+
+\lstinputlisting[language=Matlab,caption={MATLAB 实验结果与性能绘图完整源码}]{code/matlab/plot_cats_dogs_results.m}

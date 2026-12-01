@@ -8,3 +8,5 @@ plot_svm_figures(fullfile(scriptDir, '..', '..'));
 plot_chapter_figures(fullfile(scriptDir, '..', '..'));
 plot_advanced_figures(fullfile(scriptDir, '..', '..'));
 plot_revision_figures(fullfile(scriptDir, '..', '..'));
+
+plot_cats_dogs_results(fullfile(scriptDir, '..', '..'));
