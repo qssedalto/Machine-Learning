@@ -24,7 +24,7 @@ VIEWS = ("clean",*CORRUPTIONS)
 
 
 def prepare(raw,tr,va,args):
-    pca=PCA(n_components=min(args.components,len(tr)-1,DIMENSION),
+    pca=PCA(n_components=min(args.components,len(tr)-1,raw['clean'].shape[1]),
             svd_solver="randomized",random_state=args.seed)
     X=pca.fit_transform(raw["clean"][tr])
     scaler=StandardScaler().fit(X)

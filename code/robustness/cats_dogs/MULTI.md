@@ -13,3 +13,7 @@ uv run --python 3.13 --with-requirements code/robustness/cats_dogs/requirements.
 uv run --python 3.13 --with-requirements code/robustness/cats_dogs/requirements.txt python code/robustness/cats_dogs/external_oxford.py --models code/robustness/cats_dogs/results/multi_copt_all_seed42/frozen_models.npz --kaggle-zip code/robustness/cats_dogs/data/kaggle/train.zip --oxford-root code/robustness/cats_dogs/data/oxford --output code/robustness/cats_dogs/results/oxford_external_seed42
 ```
 输出 overall.csv、image_robustness.csv、predictions.csv、paired_aggregate.csv、excluded.csv、metadata.json、external_comparison.png/pdf。外部只做推断及统计，不需要额外 COPT 许可证。
+
+## 第五阶段
+
+见 [冻结 CNN 特征与鲁棒 SVM](DEEP.md)。
