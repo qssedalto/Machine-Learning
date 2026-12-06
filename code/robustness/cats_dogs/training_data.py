@@ -1,10 +1,10 @@
-"""Fit preprocessing on the training fold and prepare augmented samples."""  # 模块说明：在训练折拟合预处理模型并准备增强样本
-import numpy as np  # 导入 NumPy 数值计算库
+"""Fit preprocessing on the training fold and prepare augmented samples."""
+import numpy as np
 from sklearn.decomposition import PCA  # 导入 PCA 主成分分析工具
 from sklearn.preprocessing import StandardScaler  # 导入特征标准化工具
 
-from image_data import CORRUPTIONS  # 导入噪声、模糊、遮挡三种主要扰动类型
-from robust_model import uncertainty_shape  # 导入椭球不确定集形状矩阵计算函数
+from image_data import CORRUPTIONS
+from robust_model import uncertainty_shape
 
 
 def prepare(raw,tr,va,args):  # 定义训练数据准备函数，tr 和 va 分别为训练集和验证集索引
