@@ -1,9 +1,9 @@
-"""Classification metrics, paired confidence intervals and output files."""  # 模块说明：分类评价指标、配对置信区间及结果输出
-import csv  # 导入 CSV 文件处理库
-import matplotlib  # 导入 Matplotlib 绘图库
+"""Classification metrics, paired confidence intervals and output files."""
+import csv
+import matplotlib
 matplotlib.use("Agg")  # 设置非交互式 Agg 后端，便于直接保存图形
-import matplotlib.pyplot as plt  # 导入 Matplotlib 绘图接口
-import numpy as np  # 导入 NumPy 数值计算库
+import matplotlib.pyplot as plt
+import numpy as np
 from sklearn.metrics import (  # 导入准确率、平衡准确率、精确率、召回率及 F1 指标
     accuracy_score, balanced_accuracy_score, precision_score,
     recall_score, f1_score,
