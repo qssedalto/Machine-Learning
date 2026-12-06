@@ -1,23 +1,23 @@
-"""Frozen ResNet-18 descriptors, batched inference and reproducible feature caches."""  # 模块说明：冻结 ResNet-18 特征提取、批量推理和可复现缓存
-import hashlib  # 导入哈希计算库
-import os  # 导入系统工具，用于获取 CPU 核心数
-from collections import deque  # 导入双端队列，用于管理待处理任务
-from concurrent.futures import ThreadPoolExecutor  # 导入多线程执行工具
-from time import perf_counter  # 导入高精度计时函数
-import json  # 导入 JSON 序列化工具
-from io import BytesIO  # 导入内存二进制缓冲区
-from pathlib import Path, PurePosixPath  # 导入本地路径和 ZIP 内部路径处理工具
-from tempfile import NamedTemporaryFile  # 导入临时文件创建工具
-from zipfile import ZipFile  # 导入 ZIP 压缩包读取工具
-import re  # 导入正则表达式库
-import numpy as np  # 导入 NumPy 数组计算库
-import PIL  # 导入 Pillow，用于获取版本信息
-from PIL import Image, ImageOps  # 导入图像读取及方向校正工具
+"""Frozen ResNet-18 descriptors, batched inference and reproducible feature caches."""
+import hashlib
+import os
+from collections import deque
+from concurrent.futures import ThreadPoolExecutor
+from time import perf_counter
+import json
+from io import BytesIO
+from pathlib import Path, PurePosixPath
+from tempfile import NamedTemporaryFile
+from zipfile import ZipFile
+import re
+import numpy as np
+import PIL
+from PIL import Image, ImageOps
 import torch  # 导入 PyTorch 深度学习库
-import torchvision  # 导入 Torchvision 计算机视觉库
+import torchvision
 from torchvision.models import resnet18, ResNet18_Weights  # 导入 ResNet-18 模型及其预训练权重
-from tqdm import tqdm  # 导入进度条工具
-from image_data import CORRUPTIONS, EXTRA, medium, variants, archive_hash  # 导入图像扰动定义、生成函数和数据集哈希函数
+from tqdm import tqdm
+from image_data import CORRUPTIONS, EXTRA, medium, variants, archive_hash
 
 VERSION = "resnet18-imagenet1k-v1-avgpool-512-v1"  # 定义特征提取方案的版本标识
 DIM = 512  # 设置输出特征维度为 512
