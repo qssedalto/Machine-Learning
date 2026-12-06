@@ -1,15 +1,15 @@
-"""Apply frozen CNN SVMs to previously observed Oxford images, without refitting."""  # 模块说明：在此前已观察过的 Oxford 图片上评价冻结模型，不重新拟合
-import argparse  # 导入命令行参数解析工具
-import hashlib  # 导入哈希计算库
-import json  # 导入 JSON 序列化及解析工具
-from pathlib import Path  # 导入文件路径处理工具
-import numpy as np  # 导入 NumPy 数值计算库
-from PIL import Image,ImageOps  # 导入图片读取与 EXIF 方向校正工具
-from tqdm import tqdm  # 导入进度条工具
-from deep_features import Encoder,build_cache,VIEWS  # 导入冻结 CNN 编码器、特征缓存函数及主要视图
-from image_data import EXTRA,duplicate_index,hashes,match,archive_hash  # 导入扩展扰动、重复图片索引、哈希匹配及文件哈希工具
-from evaluation import write_csv  # 导入 CSV 结果保存函数
-from deep_study import evaluate  # 复用主实验程序的模型评价函数
+"""Apply frozen CNN SVMs to previously observed Oxford images, without refitting."""
+import argparse
+import hashlib
+import json
+from pathlib import Path
+import numpy as np
+from PIL import Image,ImageOps
+from tqdm import tqdm
+from deep_features import Encoder,build_cache,VIEWS
+from image_data import EXTRA,duplicate_index,hashes,match,archive_hash
+from evaluation import write_csv
+from deep_study import evaluate
 
 
 def main():  # 定义 Oxford 跨数据集评价主程序
