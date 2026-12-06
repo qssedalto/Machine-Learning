@@ -1,7 +1,7 @@
-"""Balanced robust hinge-loss minimization using a conic solver."""  # 模块说明：使用锥优化求解类别平衡的鲁棒 SVM
-from time import perf_counter  # 导入高精度计时函数
+"""Balanced robust hinge-loss minimization using a conic solver."""
+from time import perf_counter
 import cvxpy as cp  # 导入凸优化建模库
-import numpy as np  # 导入 NumPy，用于矩阵和向量运算
+import numpy as np
 
 
 def class_weights(y):  # 定义类别平衡权重函数，y 为样本标签
