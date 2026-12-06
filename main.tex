@@ -13,7 +13,23 @@
 \input{config/titleformat}
 \input{chapters/abstract}
 
-\todo[inline]{下周一任务：重点讲清楚“支持向量机”的原理、如何求解。要有示意图的刻画}
+\todo[inline]{
+    \textbf{下周任务：鲁棒支持向量机（SVM）的复现}
+
+    基于现有图像数据集，完成以下实验任务：
+
+    \begin{enumerate}[
+        label=\arabic*.,
+        leftmargin=2em,
+        itemsep=3pt,
+        topsep=5pt
+    ]
+        \item 对高维图像数据进行特征提取与降维。
+        \item 按照 80\% 和 20\% 的比例划分训练集与测试集。
+        \item 基于训练集构建鲁棒 SVM 模型，并调用优化求解器求解。
+        \item 在测试集上计算准确率等分类评价指标。
+    \end{enumerate}
+}
 
 \input{config/frontmatter}
 
