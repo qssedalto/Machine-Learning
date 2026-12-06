@@ -1,17 +1,17 @@
-"""CNN features with linear, ellipsoid and augmentation COPT classifiers."""  # 模块说明：基于 CNN 特征比较线性 SVM、椭球鲁棒 SVM 及数据增强模型
-import argparse  # 导入命令行参数解析工具
-import json  # 导入 JSON 序列化工具
-from pathlib import Path  # 导入文件路径处理工具
-import cvxpy as cp  # 导入 CVXPY，用于检查优化求解器
-import numpy as np  # 导入 NumPy 数值计算库
+"""CNN features with linear, ellipsoid and augmentation COPT classifiers."""
+import argparse
+import json
+from pathlib import Path
+import cvxpy as cp
+import numpy as np
 from sklearn.model_selection import StratifiedKFold, train_test_split  # 导入分层交叉验证及训练测试集划分工具
-from sklearn.metrics import roc_auc_score  # 导入 ROC 曲线下面积计算函数
-from tqdm import tqdm  # 导入进度条工具
-from deep_features import Encoder, kaggle_views, VIEWS  # 导入 CNN 编码器、Kaggle 特征提取函数及主要视图
-from image_data import CORRUPTIONS, EXTRA  # 导入主要扰动和扩展扰动类型
-from training_data import prepare  # 导入训练集预处理及增强函数
-from robust_model import solve, critical_radius  # 导入鲁棒 SVM 求解和临界半径计算函数
-from evaluation import metrics, write_csv, accuracy, bootstrap_means, sign, save_plot, plt  # 导入评价指标、结果保存、配对 Bootstrap 及绘图工具
+from sklearn.metrics import roc_auc_score
+from tqdm import tqdm
+from deep_features import Encoder, kaggle_views, VIEWS
+from image_data import CORRUPTIONS, EXTRA
+from training_data import prepare
+from robust_model import solve, critical_radius
+from evaluation import metrics, write_csv, accuracy, bootstrap_means, sign, save_plot, plt
 
 FAMILIES=("CNN SVM","CNN ellipsoid","CNN augmented","CNN augmented ellipsoid")  # 定义四种对比模型：普通 SVM、椭球鲁棒、增强及增强椭球鲁棒
 PAIRS=((FAMILIES[1],FAMILIES[0]),(FAMILIES[2],FAMILIES[0]),(FAMILIES[3],FAMILIES[2]))  # 定义三组模型与基线的配对比较关系
