@@ -2,8 +2,6 @@
 
 本章用 Python 完成一个猫狗分类程序。实验使用 Kaggle Dogs vs. Cats 的 25000 张带标签图片，其中 20000 张用于训练，5000 张用于测试。程序先用已经训练好的 ResNet-18 提取图片特征，再用 PCA 将特征从 512 维降到 80 维，最后由 COPT 求解支持向量机。加入噪声、模糊和遮挡后，再检查分类效果。
 
-\subsection{程序组成}
-
 \subsection{图片读取与特征提取}
 
 读取图片、调用 ResNet-18、并行处理并保存特征。
@@ -158,46 +156,3 @@
 \end{figure}
 
 第一代普通模型为 70.82\%，固定半径鲁棒模型为 50\%；第二至第四代融合特征基线为 74.84\%；第五代使用冻结的 ResNet-18 后，普通模型达到 98.56\%。这不是单一因素的对照，因为预训练知识、特征处理和分类程序均有变化。旧版本 Oxford 外部实验使用传统融合特征，不能作为第五代深度模型的外部验证；目前未找到深度 Oxford 结果。
-
-\subsection{真实猫狗图片与预测结果}
-
-本地素材包按固定规则选出 12 张正确识别的猫、12 张正确识别的狗及每类 6 张错误示例，并保留原始标签和预测结果。错误样本有低分辨率、背光、遮挡等现象，但不能仅凭少量图片认定错误原因。个别图片疑似标签异常，仍按原数据统计，不擅自重新标注。
-
-图片再发布许可尚未确认，以下对照图只从 Git 忽略的本地素材目录读取。公开构建没有该目录时跳过图片，不会替换成虚构样本。
-
-\IfFileExists{code/robustness/cats_dogs/results/chapter16_materials/figures/08_correct_cats.pdf}{
-\begin{figure}[!htbp]\centering
-\includegraphics[width=.97\linewidth,height=.68\textheight,keepaspectratio]{code/robustness/cats_dogs/results/chapter16_materials/figures/08_correct_cats.pdf}
-\caption{十二张正确识别的猫。}
-\end{figure}
-}{}
-
-\IfFileExists{code/robustness/cats_dogs/results/chapter16_materials/figures/09_correct_dogs.pdf}{
-\begin{figure}[!htbp]\centering
-\includegraphics[width=.97\linewidth,height=.68\textheight,keepaspectratio]{code/robustness/cats_dogs/results/chapter16_materials/figures/09_correct_dogs.pdf}
-\caption{十二张正确识别的狗。}
-\end{figure}
-}{}
-
-\IfFileExists{code/robustness/cats_dogs/results/chapter16_materials/figures/10_errors.pdf}{
-\begin{figure}[!htbp]\centering
-\includegraphics[width=.97\linewidth,height=.68\textheight,keepaspectratio]{code/robustness/cats_dogs/results/chapter16_materials/figures/10_errors.pdf}
-\caption{按错误决策评分选出的猫狗分类错误示例。}
-\end{figure}
-}{}
-
-\IfFileExists{code/robustness/cats_dogs/results/chapter16_materials/figures/11_same_image_perturbations.pdf}{
-\begin{figure}[!htbp]\centering
-\includegraphics[width=.97\linewidth,height=.68\textheight,keepaspectratio]{code/robustness/cats_dogs/results/chapter16_materials/figures/11_same_image_perturbations.pdf}
-\caption{同一猫狗样本在不同条件下的真实预测对照。}
-\end{figure}
-}{}
-
-\IfFileExists{code/robustness/cats_dogs/results/chapter16_materials/figures/13_model_disagreements.pdf}{
-\begin{figure}[!htbp]\centering
-\includegraphics[width=.97\linewidth,height=.68\textheight,keepaspectratio]{code/robustness/cats_dogs/results/chapter16_materials/figures/13_model_disagreements.pdf}
-\caption{普通模型与鲁棒模型预测不同的案例。}
-\end{figure}
-}{}
-
-\lstinputlisting[caption={真实图片及预测结果导出程序}]{code/robustness/cats_dogs/export_examples.py}
