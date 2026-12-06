@@ -1,14 +1,14 @@
-"""Image perturbations, archive identity and cross-dataset duplicate checks."""  # 模块说明：图像扰动、数据集标识及跨数据集去重检查
-import hashlib  # 导入哈希计算库
-import re  # 导入正则表达式库
-from collections import defaultdict  # 导入支持默认值的字典
-from io import BytesIO  # 导入内存二进制缓冲区
-from pathlib import PurePosixPath  # 处理 ZIP 内部的 POSIX 路径
-from zipfile import ZipFile  # 导入 ZIP 压缩包读取工具
+"""Image perturbations, archive identity and cross-dataset duplicate checks."""
+import hashlib
+import re
+from collections import defaultdict
+from io import BytesIO
+from pathlib import PurePosixPath
+from zipfile import ZipFile
 
-import numpy as np  # 导入 NumPy，用于像素数组运算
+import numpy as np
 from PIL import Image, ImageOps, ImageFilter  # 导入图像处理、方向校正和滤镜工具
-from tqdm import tqdm  # 导入进度条工具
+from tqdm import tqdm
 
 CORRUPTIONS = ("noise", "blur", "occlusion")  # 定义三种主要图像扰动
 EXTRA = ("noise_low", "noise_high", "blur_low", "blur_high",  # 定义低、高强度噪声及模糊
