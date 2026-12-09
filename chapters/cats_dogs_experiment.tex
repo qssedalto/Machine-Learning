@@ -4,49 +4,49 @@
 
 \subsection{图片读取与特征提取}
 
-读取图片、调用 ResNet-18、并行处理并保存特征。
+该程序利用在 ImageNet 上预训练的 ResNet-18 作为固定特征提取器，移除网络末端的分类层，将每张图片表示为 512 维特征向量。程序统一图像方向与颜色格式，按照预训练模型的要求进行预处理，并以批量推理的方式提取原图及扰动图像的特征，保持同一图片在不同条件下的样本索引一致。此外，程序提供按类别进行无放回随机抽样的函数，以便构造类别均衡的实验子集。
 
 \lstinputlisting[caption={\texttt{deep\_features.py}}]{code/robustness/cats_dogs/deep_features.py}
 
-\subsection{图像扰动与数据检查}
+\subsection{图像扰动与强度设置}
 
-生成噪声、模糊和遮挡，检查数据及重复图片。
+该程序用于模拟图像质量下降对分类任务的影响，分别通过添加高斯随机噪声、实施高斯模糊和设置中央灰色遮挡区域构造扰动图像。除三种中等强度扰动外，程序还生成低强度、高强度、噪声与模糊混合以及 JPEG 压缩图像，用于比较模型在不同扰动条件下的鲁棒性。固定噪声生成的随机种子，使相同输入和参数下的扰动结果可以复现。
 
 \lstinputlisting[caption={\texttt{image\_data.py}}]{code/robustness/cats_dogs/image_data.py}
 
 \subsection{降维与训练数据准备}
 
-在训练集上完成降维、标准化和数据增强。
+该程序使用主成分分析（PCA）将高维图像特征降至预设维数，并对降维结果进行标准化。PCA 和标准化参数均仅由当前训练集的原图特征估计，验证集和测试集只应用已拟合的变换，以避免预处理过程中的数据泄漏。程序进一步利用训练图片在不同扰动条件下的特征差估计椭球不确定集的形状矩阵，并为每个训练样本分配一种中等强度扰动，构造与原始训练样本对应的数据增强特征。
 
 \lstinputlisting[caption={\texttt{training\_data.py}}]{code/robustness/cats_dogs/training_data.py}
 
 \subsection{支持向量机求解}
 
-建立分类问题并调用 COPT 求解。
+该程序使用 CVXPY 建立普通软间隔支持向量机及椭球鲁棒支持向量机的凸优化模型，并默认调用 COPT 求解器获得分类超平面的权重向量和偏置。目标函数由权重向量的二次正则化项与类别加权的松弛损失构成，鲁棒间隔约束通过增加扰动补偿项 $\rho\|A^{\mathsf{T}}w\|_2$ 考虑特征空间中的不确定性，其中 $A$ 为椭球形状矩阵，$\rho$ 为扰动半径。程序同时实现类别权重、临界半径、形状矩阵的收缩正则化及近零权重向量的退化检测；当 $\rho=0$ 时，模型还原为普通加权软间隔 SVM。
 
 \lstinputlisting[caption={\texttt{robust\_model.py}}]{code/robustness/cats_dogs/robust_model.py}
 
-\subsection{结果统计与保存}
+\subsection{分类评价与统计推断}
 
-计算正确率与统计区间，保存表格和图形。
+该程序将分类得分按照给定阈值转换为类别标签，并利用真实标签计算准确率、平衡准确率、狗类别的精确率与召回率以及宏平均 F1 值。为比较不同分类模型的性能，程序采用以图片为单位的分层 Bootstrap 方法，在两个类别内部进行有放回抽样，计算等权平均的配对性能差异。默认重复抽样 2000 次，并以经验分布的 2.5\% 和 97.5\% 分位数构造 95\% 置信区间，为后续实验结果分析提供统计依据。
 
 \lstinputlisting[caption={\texttt{evaluation.py}}]{code/robustness/cats_dogs/evaluation.py}
 
 \subsection{模型训练与测试主程序}
 
-运行 Kaggle 实验，训练和比较四种模型。
+该程序是 Kaggle 猫狗图像分类实验的核心训练与评价模块，用于统一比较普通 SVM、椭球鲁棒 SVM、数据增强 SVM 和数据增强椭球鲁棒 SVM 四种模型。程序按 80\% 和 20\% 的比例进行分层划分，仅在训练集内部实施五折分层交叉验证，对惩罚参数 $C$ 和相对扰动半径 $\alpha$ 的候选配置进行筛选，并排除退化模型。改进模型优先在原图平衡准确率相对基准模型下降不超过两个百分点的候选配置中，选择最差中等扰动表现较优的配置；若无满足条件的配置，则在有效配置中择优并记录约束未满足。确定参数后，程序使用完整训练集重新拟合模型，保留降维、标准化及分类参数，并在测试集的十二种图像条件下计算分类指标、ROC-AUC 和模型间的配对性能差异。
 
 \lstinputlisting[caption={\texttt{deep\_study.py}}]{code/robustness/cats_dogs/deep_study.py}
 
 \subsection{另一套数据的验证程序}
 
-读取已保存的模型，在 Oxford 图片上测试。
+该程序用于在 Oxford 数据集上开展跨数据集验证，检验基于 Kaggle 数据训练得到的分类模型在不同数据来源下的泛化表现。程序提取原图及各类扰动图像的 ResNet-18 特征，直接使用传入模型中保留的 PCA、标准化和 SVM 参数进行变换与预测，不利用 Oxford 样本重新拟合模型。随后计算各扰动条件下的分类评价指标、ROC-AUC、最差条件下的平衡准确率以及配对性能差异的 Bootstrap 置信区间。
 
 \lstinputlisting[caption={\texttt{deep\_oxford.py}}]{code/robustness/cats_dogs/deep_oxford.py}
 
 \subsection{程序测试}
 
-检查图片处理、并行顺序、缓存和训练数据准备。
+该程序利用 Python 的 unittest 框架对图像扰动与训练数据准备模块进行单元测试。首先通过固定随机种子生成模拟图像，检查原图是否保持不变、相同扰动是否产生一致结果，以及额外扰动条件的名称与顺序是否正确。随后使用模拟特征数据检查 PCA 降维后的矩阵维度、增强特征与椭球形状矩阵的维度，并验证 PCA 均值仅由训练样本估计、验证数据能够正确应用既定变换，从而降低预处理错误和数据泄漏风险。
 
 \lstinputlisting[caption={\texttt{test\_deep\_study.py}}]{code/robustness/cats_dogs/test_deep_study.py}
 
