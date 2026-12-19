@@ -6,23 +6,56 @@
 
 \subsection{图片读取与特征提取}
 
-本程序负责将原始图像转换为支持向量机能够处理的数值特征。由于原始图像的尺寸各不相同，且像素维度较高，直接利用像素进行分类不仅会增加优化问题的规模，还难以充分利用图像的语义信息。因此，程序选用在 ImageNet 上预训练的 ResNet-18，并将其作为固定的特征提取器，而不是在猫狗数据集上重新训练神经网络。 程序首先导入数值计算、图像处理和神经网络所需的库，并设置特征维数及默认图像条件。
+本程序负责将原始图像转换为支持向量机能够处理的数值特征。由于原始图像的尺寸各不相同，且像素维度较高，直接利用像素进行分类不仅会增加优化问题的规模，还难以充分利用图像的语义信息。因此，程序选用在 ImageNet 上预训练的 ResNet-18，并将其作为固定的特征提取器，而不是在猫狗数据集上重新训练神经网络。程序首先导入数值计算、图像处理和神经网络所需的库，并设置特征维数及默认图像条件。
+
+记原图集合为 $\{I_i\}_{i=1}^{n}$，中等扰动条件集合为
+\[
+\mathcal C_{\mathrm{med}}=\{\mathrm{noise},\mathrm{blur},\mathrm{occlusion}\},\qquad
+\mathcal V=\{\mathrm{clean}\}\cup\mathcal C_{\mathrm{med}}.
+\]
+因此默认提取四组特征，常量 \texttt{DIM} 对应特征维数 $d_0=512$，而不是图片的像素数。
 
 \lstinputlisting[caption={\texttt{deep\_features.py}},firstline=1,lastline=9,firstnumber=1]{code/robustness/cats_dogs/deep_features.py}
 
 \texttt{Encoder} 类首先加载预训练权重及其配套的图像预处理方法，再用恒等映射替换网络最后的全连接分类层，使网络输出从类别预测结果变为 512 维特征向量。设预处理后的图像为 $I_i$，则其深度特征可以表示为 $z_i=\phi(I_i)\in\mathbb{R}^{512}$，其中 $\phi$ 表示固定的 ResNet-18 特征映射。程序关闭梯度计算并将模型置于评价模式，使特征提取过程中不发生网络参数更新。
 
+具体地，记预处理映射为 $T$，预训练网络最后一个卷积阶段的输出为 $F_\theta(T(I))\in\mathbb R^{512\times H'\times W'}$。全局平均池化后的第 $j$ 个分量为
+\[
+z_j=\frac{1}{H'W'}\sum_{h=1}^{H'}\sum_{l=1}^{W'}F_\theta(T(I))_{jhl},
+\quad j=1,\ldots,512.
+\]
+原网络还会对 $z$ 施加分类层的仿射变换；\texttt{Identity} 将该层替换为 $z\mapsto z$，故本实验直接使用池化特征而非 ImageNet 分类分数。
+
 \lstinputlisting[firstline=12,lastline=23,firstnumber=12]{code/robustness/cats_dogs/deep_features.py}
 
-\texttt{extract\_features} 函数按照指定的图像条件生成原图和扰动图像，统一处理 EXIF 方向与 RGB 色彩格式。 首先为每种图像条件预分配特征矩阵，并在内部定义生成器，依次返回扰动条件、原始图片索引和预处理后的张量。
+\texttt{extract\_features} 函数按照指定的图像条件生成原图和扰动图像，统一处理 EXIF 方向与 RGB 色彩格式。首先为每种图像条件预分配特征矩阵，并在内部定义生成器，依次返回扰动条件、原始图片索引和预处理后的张量。
+
+设 $g_c$ 表示条件 $c$ 对原图施加的变换，其中 $g_{\mathrm{clean}}(I)=I$。内部生成器对每个样本产生三元组
+\[
+(c,i,T(g_c(I_i))),\qquad c\in\mathcal V,\quad i=1,\ldots,n.
+\]
+预分配的矩阵记为 $Z^{(c)}\in\mathbb R^{n\times512}$。这里用条件与索引共同标识待计算的矩阵行，避免在批量处理时混淆不同扰动版本。
 
 \lstinputlisting[firstline=26,lastline=38,firstnumber=26]{code/robustness/cats_dogs/deep_features.py}
 
-程序使用生成器逐步产生预处理后的张量，默认每 32 张图像组成一批进行前向计算，并将输出转换为 32 位浮点数。对于 $n$ 张图片，每种条件均对应一个 $n\times512$ 的特征矩阵，输出按原始图片索引写入相应矩阵，保证不同扰动条件下的特征能够逐样本对应。这种对应关系是后续估计特征扰动和进行配对统计比较的基础。
+程序使用生成器逐步产生预处理后的张量，默认每 32 个图像版本组成一批进行前向计算，并将输出转换为 32 位浮点数。对于 $n$ 张图片，每种条件均对应一个 $n\times512$ 的特征矩阵，输出按原始图片索引写入相应矩阵，保证不同扰动条件下的特征能够逐样本对应。这种对应关系是后续估计特征扰动和进行配对统计比较的基础。
+
+设第 $t$ 批包含 $B_t\leq32$ 个图像版本，则 \texttt{stack} 将其组织为 $B_t\times3\times H_0\times W_0$ 的张量，网络输出 $E_t\in\mathbb R^{B_t\times512}$。若批内第 $r$ 个版本的标识为 $(c_r,i_r)$，则第 44 行的写入操作为
+\[
+Z^{(c_r)}_{i_r,:}=(E_t)_{r,:}.
+\]
+因此即使一个批次包含不同条件的图片，各矩阵的第 $i$ 行仍对应同一张原图。批大小限制的是图像版本数，而非不同原图的数量。
 
 \lstinputlisting[firstline=40,lastline=46,firstnumber=40]{code/robustness/cats_dogs/deep_features.py}
 
 此外，\texttt{stratified\_sample} 函数通过固定随机种子，从标签为 $-1$ 和 $1$ 的两个类别中分别进行等量的无放回随机抽样，并同步返回图片及其标签，可用于构造类别均衡的实验子集。
+
+设 $G_c=\{i:y_i=c\}$ 为类别 $c$ 的索引集合，每类需要抽取 $m$ 个样本，则
+\[
+S_c\subseteq G_c,\quad |S_c|=m,\qquad
+S=S_{-1}\cup S_1,\quad |S|=2m.
+\]
+在 $m\leq\min(|G_{-1}|,|G_1|)$ 的条件下，每个类别内部均采用简单随机无放回抽样；排序只改变返回顺序，不改变被抽中的样本集合。
 
 \lstinputlisting[firstline=49,lastline=57,firstnumber=49]{code/robustness/cats_dogs/deep_features.py}
 
@@ -30,21 +63,80 @@
 
 本程序用于构造图像扰动条件，以研究图像质量下降时分类模型的性能变化。程序在像素空间中施加扰动，再由相同的深度特征提取器将扰动图像转换为特征向量。因此，实验中的噪声、模糊和遮挡是对图像本身的变换，而非直接向降维后的特征向量添加随机误差。
 
+用 $g_c$ 统一表示扰动算子，则扰动图像为 $I_i^{(c)}=g_c(I_i)$，对应特征变化为
+\[
+\Delta z_i^{(c)}=\phi(g_c(I_i))-\phi(I_i).
+\]
+由于 $\phi$ 包含非线性网络运算，像素空间中的简单扰动一般不会对应特征空间中的同形式扰动。这也是后续直接根据配对特征差估计不确定集的原因。
+
 \lstinputlisting[caption={\texttt{image\_data.py}},firstline=1,lastline=7,firstnumber=1]{code/robustness/cats_dogs/image_data.py}
 
 \texttt{noisy} 函数将图像转换为浮点数数组，并生成与图像形状相同的高斯噪声，其每个元素服从均值为零、标准差为 $\sigma$ 的正态分布。噪声与像素相加后，将结果限制在 $[0,255]$ 区间，再转换为无符号八位整数，以保证输出图像的像素取值有效。固定随机种子使相同形状和参数下的噪声场可复现；不同强度的噪声使用相同的标准化随机噪声场进行缩放。
+
+设原图的像素值为 $I_{hlj}$，代码计算
+\[
+\begin{aligned}
+\varepsilon_{hlj}&\sim\mathcal N(0,\sigma^2),\\
+I'_{hlj}&=\left\lfloor
+\min\{255,\max\{0,I_{hlj}+\varepsilon_{hlj}\}\}
+\right\rfloor .
+\end{aligned}
+\]
+其中 $h,l$ 为像素位置，$j$ 为颜色通道。由于先截断再转换为 \texttt{uint8}，不会出现整数溢出导致的像素回绕；截断后的噪声也不再严格服从原来的正态分布。固定种子并不意味着不同图片上的噪声相互独立。
 
 \lstinputlisting[firstline=10,lastline=14,firstnumber=10]{code/robustness/cats_dogs/image_data.py}
 
 \texttt{blurred} 函数采用高斯模糊，并根据图像最大边长调整实际模糊半径，减少图片尺寸不同对扰动尺度的影响。\texttt{occluded} 函数则将图片中央矩形区域的像素设置为灰度值 127。遮挡参数表示遮挡区域在宽、高两个方向上的相对长度，而不是遮挡面积比例；忽略整数取整时，参数为 $q$ 对应的面积比例约为 $q^2$。
 
+若图片高、宽分别为 $H,W$，模糊参数为 $r$，实际传给 Pillow 的半径为 $s=r\max(H,W)/128$。其目标是近似高斯平滑；连续高斯核可表示为
+\[
+G_s(u,v)=\frac{1}{2\pi s^2}
+\exp\left(-\frac{u^2+v^2}{2s^2}\right),\qquad s>0.
+\]
+这里的核公式用于解释模糊原理，并非声称 Pillow 直接计算连续卷积积分。遮挡算子的离散区域则为
+\[
+\begin{aligned}
+a&=(1-q)/2,\quad b=(1+q)/2,\\
+\Omega_q&=[\lfloor Ha\rfloor,\lfloor Hb\rfloor)
+\times[\lfloor Wa\rfloor,\lfloor Wb\rfloor),\\
+I'_{hlj}&=\begin{cases}
+127,&(h,l)\in\Omega_q,\\
+I_{hlj},&\text{其他位置}.
+\end{cases}
+\end{aligned}
+\]
+其中 $q$ 是代码中的 \texttt{fraction}。例如 $q=0.375$ 时，忽略取整的遮挡面积约占 $0.375^2=14.0625\%$。
+
 \lstinputlisting[firstline=17,lastline=27,firstnumber=17]{code/robustness/cats_dogs/image_data.py}
 
 \texttt{medium} 函数统一管理原图与三种中等强度扰动，分别采用噪声标准差 20、模糊参数 2 和遮挡参数 0.375。
 
+四种默认条件的映射关系可写成
+\[
+g_c(I)=
+\begin{cases}
+I,&c=\mathrm{clean},\\
+N_{20}(I),&c=\mathrm{noise},\\
+B_2(I),&c=\mathrm{blur},\\
+O_{0.375}(I),&c=\mathrm{occlusion},
+\end{cases}
+\]
+其中 $N_\sigma,B_r,O_q$ 分别表示上述三个扰动函数。
+
 \lstinputlisting[firstline=30,lastline=38,firstnumber=30]{code/robustness/cats_dogs/image_data.py}
 
 \texttt{variants} 函数进一步生成三类扰动各自的低、高强度版本，以及噪声与模糊的混合扰动和质量参数为 15 的 JPEG 压缩扰动。由此构成原图、中等扰动及八种额外扰动共十二种图像条件。
+
+三类扰动的低、中、高强度参数分别为
+\[
+\begin{array}{c|ccc}
+ &\text{低}&\text{中}&\text{高}\\ \hline
+\sigma&10&20&40\\
+r&1&2&4\\
+q&0.1875&0.375&0.5625
+\end{array}
+\]
+混合扰动严格按照 $g_{\mathrm{mixed}}=B_2\circ N_{20}$ 的顺序执行，即先加噪声再模糊；JPEG 扰动为 $g_{\mathrm{jpeg}}(I)=\operatorname{Decode}(\operatorname{Encode}_{15}(I))$，质量参数 15 并不表示固定压缩率。总条件数为 $1+3+8=12$。
 
 \lstinputlisting[firstline=41,lastline=54,firstnumber=41]{code/robustness/cats_dogs/image_data.py}
 
@@ -52,13 +144,45 @@
 
 本程序负责训练前的特征变换和数据增强。\texttt{prepare} 函数接收各图像条件下的原始特征矩阵以及训练、验证样本索引，首先对训练集原图特征拟合 PCA，降维维数取预设值、训练样本数减一和原特征维数三者的最小值。随后使用训练集降维结果估计各主成分的均值与标准差，将特征标准化。验证集及测试集均使用相同的变换参数，避免将其信息引入训练过程。
 
+记训练索引集合为 $\mathcal T$，验证索引集合为 $\mathcal H$，$n_{\mathcal T}=|\mathcal T|$。代码选择
+\[
+d=\min\{d_{\mathrm{target}},n_{\mathcal T}-1,d_0\},
+\qquad d_0=512,\quad d_{\mathrm{target}}=80.
+\]
+设原图特征为列向量 $z_i$，训练均值为 $\bar z=n_{\mathcal T}^{-1}\sum_{i\in\mathcal T}z_i$。PCA 以训练集中心化矩阵为基础，通过随机化 SVD 近似求取前 $d$ 个主方向；记其按行排列为 $P\in\mathbb R^{d\times d_0}$，则投影为 $u_i=P(z_i-\bar z)$。标准化进一步计算
+\[
+\begin{aligned}
+m_j&=\frac1{n_{\mathcal T}}\sum_{i\in\mathcal T}u_{ij},\\
+s_j^2&=\frac1{n_{\mathcal T}}\sum_{i\in\mathcal T}(u_{ij}-m_j)^2,\\
+T_{\mathcal T}(z)_j&=\frac{[P(z-\bar z)]_j-m_j}{s_j}.
+\end{aligned}
+\]
+这里使用的是 \texttt{StandardScaler} 的总体方差约定（分母为 $n_{\mathcal T}$）；对被判定为常量的分量使用尺度 1。所有验证条件均应用同一个 $T_{\mathcal T}$，而不是分别拟合。
+
 \lstinputlisting[caption={\texttt{training\_data.py}},firstline=1,lastline=18,firstnumber=1]{code/robustness/cats_dogs/training_data.py}
 
 为估计椭球不确定集的形状，程序从训练样本中无放回抽取至多 1500 张图片，计算每种中等扰动特征与对应原图特征之间的差值，再调用鲁棒模型模块构造共同的形状矩阵。
 
+设校准索引集合 $\mathcal K\subseteq\mathcal T$，其大小为 $m=\min(1500,n_{\mathcal T})$。对于三种中等扰动分别构造
+\[
+\begin{aligned}
+\delta_i^{(c)}&=T_{\mathcal T}(z_i^{(c)})-
+T_{\mathcal T}(z_i^{(\mathrm{clean})}),\\
+D_c&=[(\delta_i^{(c)})^{\mathsf T}]_{i\in\mathcal K}
+\in\mathbb R^{m\times d}.
+\end{aligned}
+\]
+第 23 行将三个差值矩阵传入 \texttt{uncertainty\_shape}，采用收缩系数 0.1 估计共同的 $A$。这里的差值来自同一张图片，不是从两组独立图片求差。
+
 \lstinputlisting[firstline=20,lastline=23,firstnumber=20]{code/robustness/cats_dogs/training_data.py}
 
 对于数据增强，程序随机排列训练样本索引并将其分配至三种扰动条件，使每个原始样本恰好对应一个增强样本。函数最终返回原始与增强训练特征、各验证条件的特征、椭球形状矩阵和已拟合的预处理对象，为模型求解及外部验证提供一致的数据表示。
+
+令 $\pi$ 为训练集局部索引 $0,\ldots,n_{\mathcal T}-1$ 的随机排列，三类扰动依代码顺序编号为 $j=0,1,2$。第 $j$ 组分配的索引为
+\[
+J_j=\{\pi_{j+3k}:k\geq0,\ j+3k<n_{\mathcal T}\}.
+\]
+这三个集合互不相交且覆盖全部训练索引；若 $i\in J_j$，则增强矩阵的第 $i$ 行对应 $T_{\mathcal T}(z_{\mathcal T[i]}^{(c_j)})$ 的转置。故 $X_{\mathrm{aug}}$ 与 $X$ 均为 $n_{\mathcal T}\times d$，并共享相同的标签顺序。
 
 \lstinputlisting[firstline=25,lastline=31,firstnumber=25]{code/robustness/cats_dogs/training_data.py}
 
@@ -68,9 +192,38 @@
 
 首先，\texttt{class\_weights} 函数为两个类别分配相同的总权重。若正、负类别的样本数分别为 $n_+$ 和 $n_-$，则每个样本的损失权重分别为 $1/(2n_+)$ 和 $1/(2n_-)$。\texttt{critical\_radius} 函数利用类别加权的特征均值差计算理论临界半径；对于可逆的椭球形状矩阵 $A$，该半径为 $\|A^{-1}\mu\|_2$，其中 $\mu$ 为正、负类别特征均值之差的一半。球形不确定集则对应 $\|\mu\|_2$。
 
+用 $G_c=\{i:y_i=c\}$、$n_c=|G_c|$ 表示两个非空类别，代码中的权重及均值差满足
+\[
+\omega_i=\frac{1}{2n_{y_i}},\quad
+\sum_{i\in G_c}\omega_i=\frac12,\qquad
+\mu=\sum_i\omega_i y_i x_i=\frac{\bar x_+-\bar x_-}{2}.
+\]
+对于 $C>0$、可逆 $A$ 以及类别等权的本模型，临界半径的意义可以由零权重处的目标函数得到：消去松弛变量后，在 $(w,b)=(0,0)$ 沿 $(v,0)$ 的单侧方向导数为
+\[
+C\bigl(\rho\|A^{\mathsf T}v\|_2-\mu^{\mathsf T}v\bigr).
+\]
+由 Cauchy--Schwarz 不等式，
+\[
+\sup_{v\ne0}\frac{\mu^{\mathsf T}v}{\|A^{\mathsf T}v\|_2}
+=\|A^{-1}\mu\|_2.
+\]
+由于偏置方向的一阶项因类别等权而抵消，当 $\rho\geq\rho_{\mathrm{crit}}=\|A^{-1}\mu\|_2$ 时，凸目标在零权重处达到全局最小；小于临界值时存在下降方向。该阈值解释了后续将 $\rho$ 设置为临界值一定比例的做法，并不保证具体测试集一定得到两个预测类别。
+
 \lstinputlisting[caption={\texttt{robust\_model.py}},firstline=1,lastline=13,firstnumber=1]{code/robustness/cats_dogs/robust_model.py}
 
 \texttt{uncertainty\_shape} 函数由不同扰动条件下的特征差矩阵 $D_k$ 估计未中心化的二阶矩矩阵，即对各条件的 $D_k^{\mathsf{T}}D_k/n_k$ 取平均。随后按平均特征值进行尺度归一化，并向单位矩阵进行收缩正则化，以降低矩阵奇异或病态的风险。程序通过对称特征值分解计算正则化矩阵的平方根，得到椭球形状矩阵 $A$；当扰动尺度接近零时，直接返回单位矩阵。
+
+记扰动条件数为 $K$，第 $k$ 个差值矩阵有 $m_k$ 行，代码实际计算
+\[
+\begin{aligned}
+S&=\frac1K\sum_{k=1}^{K}\frac{D_k^{\mathsf T}D_k}{m_k},\\
+s&=\frac{\operatorname{tr}(S)}d,\qquad
+M=(1-\lambda)\frac{S}{s}+\lambda I_d,\\
+M&=V\operatorname{diag}(\eta_1,\ldots,\eta_d)V^{\mathsf T},\\
+A&=V\operatorname{diag}\bigl(\sqrt{\max(\eta_j,\lambda)}\bigr)V^{\mathsf T}.
+\end{aligned}
+\]
+当 $s\leq10^{-12}$ 时直接令 $A=I_d$，不进行除法；否则默认 $\lambda=0.1$。因为 $S$ 半正定且 $0<\lambda<1$，理论上 $M$ 的最小特征值至少为 $\lambda$，最后的截断用于保证数值下界。$S$ 未减去扰动均值，故应称为二阶矩而非中心化协方差；由此得到的椭球是经验形状模型，不代表已校准的概率覆盖区域。
 
 \lstinputlisting[firstline=16,lastline=26,firstnumber=16]{code/robustness/cats_dogs/robust_model.py}
 
@@ -85,9 +238,34 @@
 \]
 其中 $w$ 和 $b$ 分别为分类超平面的权重与偏置，$\omega_i$ 为类别权重，$C$ 为松弛损失的惩罚系数，$\rho$ 为不确定集半径。若未指定 $A$，则采用欧氏范数 $\|w\|_2$；若 $\rho=0$，则还原为普通加权软间隔 SVM。
 
+上述约束来自对每个训练样本的最坏情形分类间隔。令不确定集
+\[
+\mathcal U_\rho=\{Au:\|u\|_2\leq\rho\}.
+\]
+因为 $y_i\in\{-1,1\}$，有
+\[
+\begin{aligned}
+\min_{\delta\in\mathcal U_\rho}y_i((x_i+\delta)^{\mathsf T}w+b)
+&=y_i(x_i^{\mathsf T}w+b)\\
+&\quad-\rho\|A^{\mathsf T}w\|_2 .
+\end{aligned}
+\]
+要求该最小间隔不低于 $1-\xi_i$，即得到代码中的鲁棒约束。等价地，消去 $\xi_i$ 后的目标为
+\[
+\frac12\|w\|_2^2+C\sum_i\omega_i
+[1-y_i(x_i^{\mathsf T}w+b)+\rho\|A^{\mathsf T}w\|_2]_+,
+\]
+其中 $[a]_+=\max(0,a)$。第 35 行的范数、第 36 行的间隔以及第 38--42 行的目标和约束分别对应上述各项；当 $C,\rho\geq0$ 时该模型为凸优化问题。
+
 \lstinputlisting[firstline=29,lastline=44,firstnumber=29]{code/robustness/cats_dogs/robust_model.py}
 
 求解完成后，程序仅接受最优状态，并返回模型参数，同时以权重范数不超过 $10^{-6}$ 作为退化模型的检测条件。
+
+返回的退化指示量可表示为
+\[
+D_w=\mathbf 1\{\|w^\star\|_2\leq10^{-6}\}.
+\]
+若 $w^\star=0$，分类得分恒为 $b^\star$，无法利用输入特征区分类别。这里采用近零阈值而非严格等于零，是为了考虑求解器的数值误差；后续验证还另行检查实际预测是否只有一个类别。
 
 \lstinputlisting[firstline=46,lastline=50,firstnumber=46]{code/robustness/cats_dogs/robust_model.py}
 
@@ -95,9 +273,39 @@
 
 本程序用于计算分类指标并估计模型性能差异的统计区间。\texttt{sign} 函数将非负分类得分映射为标签 $1$，其余映射为 $-1$；\texttt{metrics} 函数据此计算准确率、平衡准确率、狗类别的精确率与召回率以及宏平均 F1 值。其中平衡准确率为两个类别召回率的算术平均值，使类别样本数量不同的情况下仍能对两个类别给予相同的重要性。\texttt{accuracy} 函数实际返回的是给定分类阈值下的平衡准确率，而非普通准确率。
 
+设分类得分为 $s_i$，阈值为 $t$，则预测规则为
+\[
+\hat y_i(t)=\begin{cases}1,&s_i\geq t,\\-1,&s_i<t.\end{cases}
+\]
+设狗为正类，混淆矩阵计数为 $\mathrm{TP},\mathrm{TN},\mathrm{FP},\mathrm{FN}$，总样本数为 $n$。五种指标对应
+\[
+\begin{aligned}
+\mathrm{Acc}&=\frac{\mathrm{TP}+\mathrm{TN}}n,\\
+\mathrm{BA}&=\frac12\left(
+\frac{\mathrm{TP}}{\mathrm{TP}+\mathrm{FN}}+
+\frac{\mathrm{TN}}{\mathrm{TN}+\mathrm{FP}}\right),\\
+P_+&=\frac{\mathrm{TP}}{\mathrm{TP}+\mathrm{FP}},
+\quad R_+=\frac{\mathrm{TP}}{\mathrm{TP}+\mathrm{FN}},\\
+F_{1,\mathrm{macro}}&=\frac12(F_{1,+}+F_{1,-}),\\
+F_{1,c}&=\frac{2P_cR_c}{P_c+R_c}.
+\end{aligned}
+\]
+负类的精确率和召回率按交换正负类后计算；代码对精确率、召回率和 F1 的零分母情况取零。本实验评价样本同时含两个类别。默认 $t=0$，而 \texttt{accuracy} 可以指定其他阈值。
+
 \lstinputlisting[caption={\texttt{evaluation.py}},firstline=1,lastline=23,firstnumber=1]{code/robustness/cats_dogs/evaluation.py}
 
 \texttt{bootstrap\_means} 函数用于构造配对性能差异的置信区间。输入的逐样本差值由调用者根据两个模型在同一图片上的分类正确性计算，函数按真实类别将差值划分为两组，并在各组内部按照原样本量进行有放回抽样。每次重采样分别计算两组的平均差值，再对两组均值等权平均。默认重复 2000 次，取重采样统计量的 2.5\% 与 97.5\% 分位数作为 95\% Bootstrap 百分位置信区间的端点。该区间描述固定模型之间的测试样本性能差异，不包含重新训练带来的不确定性。
+
+设第 $i$ 张图片的配对正确性差为 $\delta_i$，类别索引集合为 $G_c$。第 $b$ 次重采样从 $G_c$ 独立有放回抽取 $n_c$ 个索引 $J_{c,b,l}$，得到
+\[
+\Delta_b^\ast=\frac12\sum_{c\in\{-1,1\}}
+\frac1{n_c}\sum_{l=1}^{n_c}\delta_{J_{c,b,l}}.
+\]
+重复次数 $B=2000$，百分位区间为
+\[
+[\widehat Q_{0.025}(\Delta^\ast),\widehat Q_{0.975}(\Delta^\ast)].
+\]
+其中 $\widehat Q$ 是 \texttt{np.quantile} 计算的经验分位数。该区间是近似置信区间，依赖于类内图片样本可用于重采样的假设，并未进行多重比较校正。
 
 \lstinputlisting[firstline=26,lastline=38,firstnumber=26]{code/robustness/cats_dogs/evaluation.py}
 
@@ -108,24 +316,77 @@
 \textbf{候选模型与参数配置。}\quad
 \texttt{configs} 函数根据预设的参数范围生成各类模型的候选配置。其中惩罚参数 $C$ 取 1、10 和 100，相对扰动半径 $\alpha$ 取 0.025、0.1 和 0.25。对于普通 SVM 和数据增强 SVM，不引入鲁棒半径，因此每类模型包含三种配置；对于两类椭球鲁棒模型，每类包含九种配置，共得到 24 种候选配置。相同的候选参数范围使不同模型的比较具有较一致的实验基础。
 
+记模型族为 $\mathcal F=\{f_0,f_1,f_2,f_3\}$，依次对应普通、椭球、增强及增强椭球模型。令 $\mathcal G_C=\{1,10,100\}$、$\mathcal G_\alpha=\{0.025,0.1,0.25\}$，则候选配置集合为
+\[
+\begin{aligned}
+\mathcal J={}&\{f_0,f_2\}\times\mathcal G_C\times\{0\}\\
+&{}\cup\{f_1,f_3\}\times\mathcal G_C\times\mathcal G_\alpha,\\
+|\mathcal J|={}&2\cdot3+2\cdot3\cdot3=24.
+\end{aligned}
+\]
+三组配对比较分别为 $(f_1,f_0),(f_2,f_0),(f_3,f_2)$；它们分别考察普通训练时的椭球改进、数据增强改进以及增强训练时的椭球改进。
+
 \lstinputlisting[caption={\texttt{deep\_study.py}},firstline=1,lastline=25,firstnumber=1]{code/robustness/cats_dogs/deep_study.py}
 
 \textbf{模型构建与训练。}\quad
 \texttt{fit} 函数根据模型配置选择训练数据与鲁棒优化形式。如果模型包含数据增强，则将原始训练特征与一一对应的增强特征按行拼接，同时将标签重复一次，使训练样本数量增加一倍而类别标签仍与特征正确对应。对于鲁棒模型，函数根据实际使用的训练特征和椭球形状矩阵计算临界半径 $\rho_{\mathrm{crit}}$，再令实际鲁棒半径为 $\rho=\alpha\rho_{\mathrm{crit}}$，从而将不同模型的扰动半径表示为相对于各自临界值的比例。普通模型的 $\alpha$ 为零。最后调用鲁棒模型模块统一求解，得到权重、偏置及退化状态。
+
+对包含增强的模型，实际输入优化器的矩阵及标签为
+\[
+\widetilde X=\begin{bmatrix}X\\X_{\mathrm{aug}}\end{bmatrix},
+\qquad
+\widetilde y=\begin{bmatrix}y\\y\end{bmatrix}.
+\]
+对不包含增强的模型则直接使用 $(X,y)$。设实际使用的数据为 $(X_f,y_f)$，相应的临界半径为 $r_f$，那么传给求解器的半径为 $\rho_f=\alpha r_f$，其中 $r_f$ 按当前模型训练数据计算，并非所有模型共享一个固定半径。增强模型也会根据重复后的标签重新计算类别权重。
 
 \lstinputlisting[firstline=28,lastline=38,firstnumber=28]{code/robustness/cats_dogs/deep_study.py}
 
 \textbf{分类性能评价与配对比较。}\quad
 \texttt{evaluate} 函数根据各模型的分类得分计算五种分类指标及 ROC-AUC，并汇总原图平衡准确率、中等扰动平均准确率、额外扰动平均准确率和全部条件中的最差准确率。
 
+记 $B_{f,c}$ 为模型 $f$ 在条件 $c$ 下的平衡准确率，$\mathcal C_{\mathrm{extra}}$ 为八种额外扰动条件，$\mathcal C_{\mathrm{all}}=\mathcal V\cup\mathcal C_{\mathrm{extra}}$。代码汇总
+\[
+\begin{aligned}
+B_{f,\mathrm{med}}&=\tfrac13\sum_{c\in\mathcal C_{\mathrm{med}}}B_{f,c},\\
+B_{f,\mathrm{extra}}&=\tfrac18\sum_{c\in\mathcal C_{\mathrm{extra}}}B_{f,c},\\
+B_{f,\mathrm{worst}}&=\min_{c\in\mathcal C_{\mathrm{all}}}B_{f,c}.
+\end{aligned}
+\]
+ROC-AUC 使用连续决策得分而非离散预测；其经验统计量等于正负样本对中正类得分较大所占比例，并对相同得分计半：
+\[
+\widehat{\mathrm{AUC}}=\frac1{n_+n_-}
+\sum_{i\in G_+}\sum_{j\in G_-}
+\left[\mathbf1\{s_i>s_j\}+\tfrac12\mathbf1\{s_i=s_j\}\right].
+\]
+
 \lstinputlisting[firstline=41,lastline=57,firstnumber=41]{code/robustness/cats_dogs/deep_study.py}
 
 为了判断椭球鲁棒优化与数据增强分别带来的变化，程序设置三组模型对照：椭球 SVM 与普通 SVM、增强 SVM 与普通 SVM、增强椭球 SVM 与增强 SVM。对于每组对照，在同一测试图片上计算两个模型的分类正确性之差，再在指定的扰动条件内取平均，最后计算两个类别等权平均的性能差异。通过分层 Bootstrap 估计该差异的 95\% 置信区间，保留同一图片在不同模型及扰动条件下的对应关系。
+
+对于一组对照 $(f,g)$ 与条件集合 $\mathcal K$，第 62--64 行对应
+\[
+\begin{aligned}
+a_{f,c,i}&=\mathbf1\{\hat y_{f,c,i}=y_i\},\\
+\delta_i&=\frac1{|\mathcal K|}\sum_{c\in\mathcal K}(a_{f,c,i}-a_{g,c,i}),\\
+\widehat\Delta_{f,g,\mathcal K}
+&=\frac12\sum_{h\in\{-1,1\}}\frac1{n_h}
+\sum_{i\in G_h}\delta_i .
+\end{aligned}
+\]
+按定义，该点估计恰等于条件集合内两模型平衡准确率差的平均值。Bootstrap 以 $\delta_i$ 为单位重采样，而不将同一图片的多个扰动版本当作独立样本。
 
 \lstinputlisting[firstline=59,lastline=69,firstnumber=59]{code/robustness/cats_dogs/deep_study.py}
 
 \textbf{数据划分与交叉验证。}\quad
 \texttt{main} 函数首先设定随机种子为 42、目标 PCA 维数为 80，然后利用固定的 ResNet-18 提取所有图片在原图及三种中等扰动下的特征。随后按类别进行分层随机划分，将 80\% 的图片作为训练集、20\% 作为测试集。
+
+对索引集合 $\mathcal I=\{1,\ldots,n\}$，分层划分满足
+\[
+\mathcal T\cap\mathcal E=\varnothing,\quad
+\mathcal T\cup\mathcal E=\mathcal I,\quad
+|\mathcal T|=20000,\quad|\mathcal E|=5000
+\]
+（这里代入本实验 $n=25000$）。交叉验证对象仅针对 $\mathcal T$ 建立；固定随机种子用于复现索引划分与后续随机化计算。
 
 \lstinputlisting[firstline=72,lastline=85,firstnumber=72]{code/robustness/cats_dogs/deep_study.py}
 
@@ -133,9 +394,32 @@
 
 每一折需要依次求解全部 24 种候选配置，因而五折验证共进行 120 次模型求解。程序根据决策函数 $s_i=x_i^{\mathsf{T}}w+b$ 计算原图和各中等扰动条件下的平衡准确率。同时检查权重向量是否接近零、原图预测是否仅包含一个类别；若任意一折出现上述情况，则将相应配置标记为无效。
 
+设 $\mathcal H_l$ 是第 $l$ 个验证折，则对应训练折为 $\mathcal T_l=\mathcal T\setminus\mathcal H_l$。对于配置 $q$，各条件的验证分数为
+\[
+s_{q,l,i}^{(c)}=
+(x_{l,i}^{(c)})^{\mathsf T}w_{q,l}+b_{q,l},
+\quad i\in\mathcal H_l.
+\]
+其中 $x_{l,i}^{(c)}$ 使用仅由 $\mathcal T_l$ 拟合的变换。第 93--95 行的退化标志为
+\[
+D_{q,l}=\mathbf1\{\|w_{q,l}\|_2\leq10^{-6}
+\ \text{或}\ |\{\hat y_{q,l,i}^{(\mathrm{clean})}:i\in\mathcal H_l\}|<2\}.
+\]
+
 \lstinputlisting[firstline=87,lastline=95,firstnumber=87]{code/robustness/cats_dogs/deep_study.py}
 
 完成五折验证后，对每种配置的各条件准确率分别取折间平均值，并计算三种中等扰动的平均表现与最差表现，作为超参数选择依据。
+
+记第 $l$ 折验证平衡准确率为 $B_{q,l,c}$，则程序计算
+\[
+\begin{aligned}
+\bar B_{q,c}&=\frac15\sum_{l=1}^{5}B_{q,l,c},\\
+M_q&=\frac13\sum_{c\in\mathcal C_{\mathrm{med}}}\bar B_{q,c},\\
+L_q&=\min_{c\in\mathcal C_{\mathrm{med}}}\bar B_{q,c},\\
+V_q&=\prod_{l=1}^{5}(1-D_{q,l}).
+\end{aligned}
+\]
+只有 $V_q=1$ 的配置进入选择阶段。注意 $L_q$ 是先求各条件折间均值再取最小值，而不是先取每一折的最差条件再求平均。
 
 \lstinputlisting[firstline=97,lastline=104,firstnumber=97]{code/robustness/cats_dogs/deep_study.py}
 
@@ -146,10 +430,39 @@ B_{\mathrm{clean}}\geq B_0-0.02
 \]
 的有效配置，即允许原图平衡准确率相对基准下降至多两个百分点。在满足条件的配置中，依次按照最差中等扰动准确率、中等扰动均值及原图准确率进行择优。这一选择方法旨在尽量保留原图分类能力的同时提高模型面对不利扰动时的表现。若某类模型不存在满足原图限制的有效配置，程序仍在有效配置中按相同准则择优，但明确记录该限制未满足，因此它并非无条件保证成立的硬约束。
 
+设 $\mathcal J_f^{\mathrm{valid}}=\{q\in\mathcal J:q\text{ 属于 } f,\ V_q=1\}$。在有效配置集合非空的前提下，代码的字典序选择可精确表示为
+\[
+\begin{aligned}
+q_0^\star&=\arg\max_{q\in\mathcal J_{f_0}^{\mathrm{valid}}}^{\mathrm{lex}}
+(\bar B_{q,\mathrm{clean}},M_q),\\
+\mathcal A_f&=\{q\in\mathcal J_f^{\mathrm{valid}}:
+\bar B_{q,\mathrm{clean}}\geq B_0-0.02\},\\
+q_f^\star&=\arg\max_{q\in\mathcal S_f}^{\mathrm{lex}}
+(L_q,M_q,\bar B_{q,\mathrm{clean}}),\quad f\ne f_0,\\
+\mathcal S_f&=\begin{cases}
+\mathcal A_f,&\mathcal A_f\ne\varnothing,\\
+\mathcal J_f^{\mathrm{valid}},&\mathcal A_f=\varnothing.
+\end{cases}
+\end{aligned}
+\]
+这里 $B_0=\bar B_{q_0^\star,\mathrm{clean}}$，上标 $\mathrm{lex}$ 表示先比较元组首项，首项相同时再比较后续项；若全部相同，Python 的 \texttt{max} 返回最先出现的候选配置。若某模型族完全没有有效配置，当前代码会在空集合上调用 \texttt{max} 并报错。
+
 \lstinputlisting[firstline=106,lastline=119,firstnumber=106]{code/robustness/cats_dogs/deep_study.py}
 
 \textbf{最终模型拟合与测试。}\quad
 完成参数选择后，程序在完整训练集上重新拟合 PCA、标准化及椭球形状矩阵，并按照四类模型各自选定的配置重新求解。最终模型以字典形式保留模型名称、权重矩阵、偏置向量、PCA 均值与主成分矩阵，以及标准化的均值和尺度参数。上述参数确定后不再利用测试样本进行调整。
+
+将四类模型在完整训练集上求得的参数按行组合为
+\[
+W=\begin{bmatrix}
+(w_{f_0}^{\star})^{\mathsf T}\\
+(w_{f_1}^{\star})^{\mathsf T}\\
+(w_{f_2}^{\star})^{\mathsf T}\\
+(w_{f_3}^{\star})^{\mathsf T}
+\end{bmatrix}\in\mathbb R^{4\times d},\qquad
+b=(b_{f_0}^{\star},\ldots,b_{f_3}^{\star})^{\mathsf T}.
+\]
+此处的 $w_f^\star$ 是使用选定超参数重新求解的结果，不是五折验证模型权重的平均值。预处理参数与 $W,b$ 一同保留，使外部数据可以复现特征到分类得分的完整映射。
 
 \lstinputlisting[firstline=121,lastline=133,firstnumber=121]{code/robustness/cats_dogs/deep_study.py}
 
@@ -157,11 +470,26 @@ B_{\mathrm{clean}}\geq B_0-0.02
 
 程序最终返回训练完成的模型参数、四类模型选定的配置以及详细评价结果、总体汇总和配对比较结果。这些输出可用于后续的结果展示及 Oxford 数据集验证，而不需要在本模块中重复实现数据文件管理和绘图等操作。
 
+对于任一测试条件 $c$，设变换后的测试矩阵为 $X_{\mathcal E}^{(c)}\in\mathbb R^{n_{\mathcal E}\times d}$，则四个模型的得分可合写为
+\[
+S^{(c)}=X_{\mathcal E}^{(c)}W^{\mathsf T}
++\mathbf1_{n_{\mathcal E}}b^{\mathsf T}
+\in\mathbb R^{n_{\mathcal E}\times4}.
+\]
+第 138--139 行以字典形式逐模型实现该矩阵计算。八种额外扰动仅在最终测试阶段提取，因此不参与上述超参数选择。
+
 \lstinputlisting[firstline=135,lastline=141,firstnumber=135]{code/robustness/cats_dogs/deep_study.py}
 
 \subsection{另一套数据的验证程序}
 
-本程序负责在 Oxford 数据集上进行跨数据集验证。Kaggle 测试集主要评价模型对同一来源中未参与训练的图片的分类能力，而 Oxford 验证进一步考察数据来源发生变化时模型是否能够维持良好的表现。为使这一比较反映已训练模型的迁移能力，程序接收外部图片、真实标签及 Kaggle 实验得到的固定模型参数，不在 Oxford 数据上重新选择超参数或拟合分类模型。 模块导入与主实验一致的特征提取及统计评价函数，并定义三组模型对照。
+本程序负责在 Oxford 数据集上进行跨数据集验证。Kaggle 测试集主要评价模型对同一来源中未参与训练的图片的分类能力，而 Oxford 验证进一步考察数据来源发生变化时模型是否能够维持良好的表现。为使这一比较反映已训练模型的迁移能力，程序接收外部图片、真实标签及 Kaggle 实验得到的固定模型参数，不在 Oxford 数据上重新选择超参数或拟合分类模型。模块导入与主实验一致的特征提取及统计评价函数，并定义三组模型对照。
+
+记训练完成的 Kaggle 数据映射和模型为 $T_{\mathcal T},w_f^\star,b_f^\star$，则外部数据上的分类函数为
+\[
+h_f(I)=\operatorname{sign}\bigl((w_f^\star)^{\mathsf T}
+T_{\mathcal T}(\phi(I))+b_f^\star\bigr),
+\]
+其中本程序使用的 \texttt{sign} 将零映射为正类。Oxford 样本用于计算外部评价量，不用于优化上述参数。
 
 \lstinputlisting[caption={\texttt{deep\_oxford.py}},firstline=1,lastline=11,firstnumber=1]{code/robustness/cats_dogs/deep_oxford.py}
 
@@ -171,13 +499,36 @@ x_i=\frac{P(z_i-m)-u}{v},
 \]
 其中除法按分量进行。该计算与训练阶段的 PCA 投影及标准化过程保持一致，因此不同数据集的特征处于相同的坐标体系中，而不是分别建立新的特征空间。
 
+若将全部 Oxford 样本按行堆叠为 $Z^{(c)}$，第 18--22 行的 NumPy 广播运算等价于
+\[
+X^{(c)}=
+\left((Z^{(c)}-\mathbf1\bar z^{\mathsf T})P^{\mathsf T}
+-\mathbf1u^{\mathsf T}\right)\operatorname{diag}(v)^{-1}.
+\]
+其中 $\bar z=m$，$P$ 为训练阶段保存的主成分矩阵，$u,v$ 为标准化参数，$\mathbf1$ 的长度等于外部样本数。这一写法明确了代码中的转置方向和各参数的广播方式。
+
 \lstinputlisting[firstline=14,lastline=22,firstnumber=14]{code/robustness/cats_dogs/deep_oxford.py}
 
 完成变换后，程序遍历四种已训练模型，使用固定的权重和偏置计算各条件下的决策得分，并根据零阈值得到类别预测。随后计算准确率、平衡准确率、精确率、召回率、宏平均 F1 值与 ROC-AUC，并对原图、中等扰动、额外扰动和最差条件的表现分别进行汇总。
 
+记 Oxford 样本数为 $n_{\mathrm{O}}$，则模型 $f$ 的条件 $c$ 得分向量为
+\[
+s_{f,c}=X^{(c)}w_f^\star+b_f^\star\mathbf1_{n_{\mathrm{O}}}.
+\]
+由得分产生预测后，仍使用训练实验中定义的平衡准确率 $B_{f,c}$、ROC-AUC 等指标；总体汇总仍为 $B_{f,\mathrm{clean}}$、$\frac13\sum_{c\in\mathcal C_{\mathrm{med}}}B_{f,c}$、$\frac18\sum_{c\in\mathcal C_{\mathrm{extra}}}B_{f,c}$ 及 $\min_{c\in\mathcal C_{\mathrm{all}}}B_{f,c}$，从而保持两套数据的评价口径一致。
+
 \lstinputlisting[firstline=24,lastline=44,firstnumber=24]{code/robustness/cats_dogs/deep_oxford.py}
 
 与 Kaggle 实验采用相同的三组模型对照及扰动分组方式，程序计算同一 Oxford 图片上的配对正确性差值，并按真实类别进行 2000 次分层 Bootstrap 重采样，得到性能差异的 95\% 置信区间。最终返回逐样本分类得分、各条件评价指标、总体汇总和配对比较结果，为两个数据来源之间的性能对照提供统一的统计口径。
+
+若外部样本的类别集合为 $G_h^{\mathrm O}$，则对同一条件组 $\mathcal K$ 计算
+\[
+\widehat\Delta^{\mathrm O}_{f,g,\mathcal K}
+=\frac12\sum_{h\in\{-1,1\}}
+\frac1{|G_h^{\mathrm O}|}\sum_{i\in G_h^{\mathrm O}}
+\frac1{|\mathcal K|}\sum_{c\in\mathcal K}(a_{f,c,i}-a_{g,c,i}).
+\]
+其中 $a_{f,c,i}$ 仍是同一张图片是否被正确分类的指示量。该估计比较 Oxford 数据内部的两个模型，并不是 Kaggle 与 Oxford 准确率之差；其置信区间也不包含重新训练的不确定性。
 
 \lstinputlisting[firstline=46,lastline=60,firstnumber=46]{code/robustness/cats_dogs/deep_oxford.py}
 
@@ -187,9 +538,27 @@ x_i=\frac{P(z_i-m)-u}{v},
 
 \texttt{test\_medium\_deterministic} 测试构造一张尺寸为 $31\times45$ 的三通道随机图像，首先验证原图条件下的输出与输入像素完全一致，然后分别对三种中等扰动重复调用处理函数，检查相同输入的输出是否相同。此外，测试还核对额外扰动生成器返回的条件名称及顺序，保证实验评价模块使用的条件集合与数据生成模块一致。
 
+记测试图像数组为 $I\in\{0,\ldots,255\}^{31\times45\times3}$，则前两类断言对应
+\[
+g_{\mathrm{clean}}(I)=I,\qquad
+g_c^{(1)}(I)=g_c^{(2)}(I),\quad c\in\mathcal C_{\mathrm{med}},
+\]
+其中上标表示同一函数的两次调用，等号指逐元素完全相等。额外条件还检查返回名称组成的有序元组是否等于 \texttt{EXTRA}，而不只是比较集合。该测试验证的是重复调用的一致性，不验证噪声分布是否符合某个统计检验。
+
 \lstinputlisting[caption={\texttt{test\_deep\_study.py}},firstline=1,lastline=23,firstnumber=1]{code/robustness/cats_dogs/test_deep_study.py}
 
 \texttt{test\_preparation} 测试构造包含 20 个样本、8 维特征的模拟数据，并为三个扰动条件生成对应特征，取前 15 个样本作为训练集，其余作为验证集，将特征降至 4 维。测试分别检查原始训练特征、增强特征和椭球形状矩阵的维度，验证 PCA 均值是否等于训练样本均值，并比较验证集变换结果与直接调用变换函数的结果。最后核对验证条件集合是否完整。这些断言主要用于发现数据索引、维度及预处理过程中的错误，并不能替代实际分类性能测试。
+
+模拟特征由 $Z_{ij}\sim\mathcal N(0,1)$ 生成，每种中等扰动再加入标准差为 $0.1$ 的模拟高斯噪声。对于训练索引 $\mathcal T=\{0,\ldots,14\}$ 与验证索引 $\mathcal H=\{15,\ldots,19\}$，断言要求
+\[
+\begin{gathered}
+X,X_{\mathrm{aug}}\in\mathbb R^{15\times4},\quad
+A\in\mathbb R^{4\times4},\\
+\bar z_{\mathrm{PCA}}\approx\frac1{15}\sum_{i=0}^{14}z_i,\qquad
+X_{\mathrm{val}}^{(\mathrm{clean})}\approx T_{\mathcal T}(Z_{\mathcal H}).
+\end{gathered}
+\]
+符号 $\approx$ 对应 \texttt{assert\_allclose} 的数值容差比较。测试还要求输出条件键集合与输入条件键集合相同，但没有直接验证 $A$ 的全部特征值、分类器求解状态或真实图片上的准确率。
 
 \lstinputlisting[firstline=26,lastline=42,firstnumber=26]{code/robustness/cats_dogs/test_deep_study.py}
 
